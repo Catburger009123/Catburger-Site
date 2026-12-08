@@ -294,4 +294,12 @@ const artworks = [
         tags: ["digital", "character", "2026"],
         nsfw: false
     },
+
+                                                                                                                                            {
+        title: "Catburger with 4 arms",
+        image: "images/halloween 4Arms.webp",
+        description: "It's actually nice to be plushy...",
+        tags: ["digital", "character", "2026"],
+        nsfw: false
+    },
 ];
