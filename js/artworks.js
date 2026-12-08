@@ -231,14 +231,6 @@ const artworks = [
         nsfw: true
     },
 
-                                                                                                            {
-        title: "Roblox Avatar",
-        image: "images/NSFWZakaz.webp",
-        description: "This was arguably one of the most challenging drawings at the time I created it. It was also a commission.",
-        tags: ["digital", "character", "2026"],
-        nsfw: true
-    },
-
                                                                                                                 {
         title: "So cute",
         image: "images/sillydynka.webp",
