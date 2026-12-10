@@ -3277,7 +3277,7 @@ body[data-theme="halloween"] .nav-button.news-nav-btn:hover {
 
 /* --- 3. Зимняя тема (холодная, снежная, мягкое свечение) --- */
 body[data-theme="winter"] {
-    cursor: url('../files/oxy-pink/Normal%20Select.cur'), auto;
+    cursor: url('../files/winter-christmas/Crystal%20Snowflake.cur'), auto;
     background:
         radial-gradient(circle at 12% 10%, rgba(210, 242, 255, 0.30), transparent 24%),
         radial-gradient(circle at 85% 14%, rgba(120, 190, 255, 0.20), transparent 28%),
@@ -3312,11 +3312,11 @@ body[data-theme="winter"] .nav-button,
 body[data-theme="winter"] .aero-button,
 body[data-theme="winter"] .filter-button,
 body[data-theme="winter"] .art-card {
-    cursor: url('../files/oxy-pink/Link%20Select.cur'), pointer !important;
+    cursor: url('../files/winter-christmas/Christmas%20Tree.cur'), pointer !important;
 }
 body[data-theme="winter"] input,
 body[data-theme="winter"] textarea {
-    cursor: url('../files/oxy-pink/Text%20Select.cur'), text;
+    cursor: url('../files/winter-christmas/Rose%20Tree.cur'), text;
 }
 
 body[data-theme="winter"] .aero-window {
