@@ -297,7 +297,7 @@ const artworks = [
 
                                                                                                                                                 {
         title: "Meltie the lava lamp",
-        image: "images/lavaLampGirl.webp",
+        image: "images/LavaLampGirl.webp",
         description: "Lava Lamp Humanisation. Her name is Meltie",
         tags: ["digital", "character", "2026"],
         nsfw: false
