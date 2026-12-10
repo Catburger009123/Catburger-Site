@@ -86,17 +86,32 @@ function setLanguage(lang) {
     if (typeof renderProjects === "function") renderProjects();
 }
 
-// Привязываем клики к кнопкам переключателя языка
-document.addEventListener("DOMContentLoaded", () => {
-    document.querySelectorAll(".lang-btn").forEach(btn => {
-        btn.addEventListener("click", () => {
-            setLanguage(btn.dataset.lang);
-        });
-    });
 
-    // Автоматический запуск при загрузке страницы
-    setLanguage(currentLang);
-});
+
+// ================================
+// COMMISSIONS VISIBILITY / COVER
+// ================================
+
+const COMMISSIONS_VISIBLE_DEFAULT = true;
+
+function isCommissionsVisible() {
+    if (typeof window === "undefined") return COMMISSIONS_VISIBLE_DEFAULT;
+    if (typeof window.SITE_COMMISSIONS_VISIBLE === "boolean") return window.SITE_COMMISSIONS_VISIBLE;
+    const raw = String(window.SITE_COMMISSIONS_VISIBLE ?? "").trim().toLowerCase();
+    if (raw === "false" || raw === "0" || raw === "off" || raw === "no") return false;
+    if (raw === "true" || raw === "1" || raw === "on" || raw === "yes") return true;
+    return COMMISSIONS_VISIBLE_DEFAULT;
+}
+
+function applyCommissionsVisibility() {
+    const cover = document.getElementById("commissionsCover");
+    const layout = document.getElementById("commissionsLayout");
+    if (!cover || !layout) return;
+
+    const visible = isCommissionsVisible();
+    window.__COMMISSIONS_VISIBLE__ = visible;
+    cover.classList.toggle("is-visible", !visible);
+}
 
 
 // ================================
@@ -187,12 +202,19 @@ function renderFeatured() {
         item.className = "featured-item art-card";
         
         item.innerHTML = `
-            <img 
-                class="art-card-image" 
-                src="${artwork.image}" 
-                alt="${artwork.title}" 
-                onerror="this.src='https://via.placeholder.com/400x400?text=No+Image'"
-            >
+            <div class="art-thumb-wrap">
+                <img 
+                    class="art-card-image" 
+                    src="${artwork.image}" 
+                    alt="${artwork.title}" 
+                    loading="lazy"
+                    draggable="false"
+                    onerror="this.src='https://via.placeholder.com/400x400?text=No+Image'"
+                >
+                <div class="art-watermark art-watermark-card" aria-hidden="true">
+                    <span>CATBURGER</span>
+                </div>
+            </div>
             ${
                 artwork.nsfw
                 ? `
@@ -265,12 +287,19 @@ function renderGallery(filterCategory = "all") {
         card.className = "art-card";
 
         card.innerHTML = `
-            <img 
-                class="art-card-image" 
-                src="${artwork.image}" 
-                alt="${artwork.title}"
-                onerror="this.src='https://via.placeholder.com/300x300?text=No+Image'"
-            >
+            <div class="art-thumb-wrap">
+                <img 
+                    class="art-card-image" 
+                    src="${artwork.image}" 
+                    alt="${artwork.title}"
+                    loading="lazy"
+                    draggable="false"
+                    onerror="this.src='https://via.placeholder.com/300x300?text=No+Image'"
+                >
+                <div class="art-watermark art-watermark-card" aria-hidden="true">
+                    <span>CATBURGER</span>
+                </div>
+            </div>
             ${
                 artwork.nsfw
                 ? `
@@ -343,21 +372,31 @@ archiveButtons.forEach(btn => {
 
 
 // ================================
-// MODAL WINDOW MECHANICS
+// MODAL WINDOW MECHANICS + ART PROTECTION
 // ================================
 
 const modal = document.getElementById("artModal");
 const modalClose = document.getElementById("modalClose");
 const modalBackdrop = document.querySelector(".modal-backdrop");
+const modalImageCanvas = document.getElementById("modalImageCanvas");
+const modalImageContainer = document.getElementById("modalImageContainer");
+const watermarkFlyLayer = document.getElementById("watermarkFlyLayer");
+const modalImageFallback = document.getElementById("modalImage");
+
+const WATERMARK_TEXT = "CATBURGER";
+let modalImageRequestId = 0;
 
 function openModal(artwork) {
     if (!modal) return;
-    
-    document.getElementById("modalImage").src = artwork.image;
-    document.getElementById("modalTitle").textContent = artwork.title;
+
+    modalImageRequestId += 1;
+    const requestId = modalImageRequestId;
+
+    const title = artwork.title || "Artwork";
+    document.getElementById("modalTitle").textContent = title;
     document.getElementById("modalCategory").textContent = artwork.category || "ARTWORK";
     document.getElementById("modalDescription").textContent = artwork.description || "";
-    
+
     const tagsContainer = document.getElementById("modalTags");
     tagsContainer.innerHTML = "";
     if (artwork.tags) {
@@ -369,35 +408,327 @@ function openModal(artwork) {
         });
     }
 
+    // Fallback hidden img (kept for compatibility/accessibility hooks, not shown)
+    if (modalImageFallback) {
+        modalImageFallback.alt = title;
+        modalImageFallback.removeAttribute("src");
+    }
+
+    clearModalArtwork();
     modal.classList.add("open");
+    startFlyingWatermarks();
+
+    loadProtectedImage(artwork.image, title, requestId);
 }
 
 function closeModal() {
     if (modal) modal.classList.remove("open");
+    modalImageRequestId += 1;
+    stopFlyingWatermarks();
+    clearModalArtwork();
 }
+
+function clearModalArtwork() {
+    if (modalImageCanvas) {
+        const ctx = modalImageCanvas.getContext("2d");
+        if (ctx) ctx.clearRect(0, 0, modalImageCanvas.width, modalImageCanvas.height);
+        // Keep last size to avoid layout jump flicker; will be replaced on next load.
+    }
+}
+
+function loadProtectedImage(src, title, requestId) {
+    if (!modalImageCanvas) return;
+    const img = new Image();
+    img.decoding = "async";
+    img.loading = "eager";
+    img.alt = title;
+
+    img.onload = async () => {
+        if (requestId !== modalImageRequestId || !modal.classList.contains("open")) return;
+        try {
+            if (document.fonts && document.fonts.load) {
+                await document.fonts.load('24px "VCR OSD Mono"');
+                await document.fonts.ready;
+            }
+        } catch (_) {
+            // Font fallback is fine.
+        }
+        if (requestId !== modalImageRequestId || !modal.classList.contains("open")) return;
+        drawWatermarkedArtwork(modalImageCanvas, img);
+    };
+
+    img.onerror = () => {
+        if (requestId !== modalImageRequestId) return;
+        drawWatermarkError(modalImageCanvas);
+    };
+
+    img.src = src;
+}
+
+function drawWatermarkedArtwork(canvas, img) {
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const w = img.naturalWidth || img.width || 1200;
+    const h = img.naturalHeight || img.height || 1200;
+    canvas.width = w;
+    canvas.height = h;
+
+    ctx.clearRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+
+    // Subtle full-image watermark tiling (straight text, diagonal placement).
+    const base = Math.max(18, Math.min(w, h) * 0.035);
+    const fontSize = Math.round(base);
+    const tileW = Math.round(fontSize * 6.6);
+    const tileH = Math.round(fontSize * 3.1);
+    const diagonalOffset = tileW * 0.45;
+
+    ctx.save();
+    ctx.font = `${fontSize}px "VCR OSD Mono", monospace`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+    ctx.strokeStyle = "rgba(0, 0, 0, 0.10)";
+    ctx.lineWidth = Math.max(1, fontSize * 0.06);
+
+    for (let y = -tileH; y < h + tileH; y += tileH) {
+        const rowIndex = Math.floor(y / tileH);
+        const shift = ((rowIndex % 2) * diagonalOffset);
+        for (let x = -tileW; x < w + tileW; x += tileW) {
+            const drawX = x + shift;
+            const drawY = y;
+            ctx.strokeText(WATERMARK_TEXT, drawX, drawY);
+            ctx.fillText(WATERMARK_TEXT, drawX, drawY);
+        }
+    }
+
+    // A few stronger corner/center marks for extra deterrence without ruining viewing too much.
+    ctx.fillStyle = "rgba(255, 255, 255, 0.10)";
+    ctx.strokeStyle = "rgba(0, 0, 0, 0.10)";
+    const big = Math.round(Math.max(28, Math.min(w, h) * 0.06));
+    ctx.font = `${big}px "VCR OSD Mono", monospace`;
+    const positions = [
+        [w * 0.2, h * 0.2],
+        [w * 0.8, h * 0.2],
+        [w * 0.5, h * 0.5],
+        [w * 0.2, h * 0.8],
+        [w * 0.8, h * 0.8]
+    ];
+    positions.forEach(([px, py]) => {
+        ctx.strokeText(WATERMARK_TEXT, px, py);
+        ctx.fillText(WATERMARK_TEXT, px, py);
+    });
+
+    ctx.restore();
+}
+
+function drawWatermarkError(canvas) {
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    canvas.width = 1200;
+    canvas.height = 800;
+    ctx.fillStyle = "#2a1f28";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#fff";
+    ctx.font = '28px "VCR OSD Mono", monospace';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("IMAGE LOAD ERROR", canvas.width / 2, canvas.height / 2);
+}
+
+function startFlyingWatermarks() {
+    if (!watermarkFlyLayer) return;
+    stopFlyingWatermarks();
+
+    const rows = 6;
+    const cols = 5;
+    for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+            const mark = document.createElement("span");
+            mark.className = "flying-watermark";
+            mark.textContent = WATERMARK_TEXT;
+
+            const x = -10 + c * 24 + (r % 2) * 10;
+            const y = -10 + r * 20;
+            const delay = -((r * 1.7 + c * 0.9) % 12);
+            const duration = 12 + ((r + c) % 4) * 1.5;
+
+            mark.style.left = x + "%";
+            mark.style.top = y + "%";
+            mark.style.animationDelay = delay + "s";
+            mark.style.animationDuration = duration + "s";
+            mark.style.opacity = (0.10 + ((r + c) % 3) * 0.03).toFixed(2);
+
+            watermarkFlyLayer.appendChild(mark);
+        }
+    }
+}
+
+function stopFlyingWatermarks() {
+    if (!watermarkFlyLayer) return;
+    watermarkFlyLayer.innerHTML = "";
+}
+
+function setupArtworkProtection() {
+    document.addEventListener("contextmenu", (e) => {
+        if (e.target.closest(".protected-art, .art-card, .art-thumb-wrap, #artModal")) {
+            e.preventDefault();
+        }
+    });
+
+    document.addEventListener("dragstart", (e) => {
+        if (e.target.closest("img, .protected-art, .art-card, .art-thumb-wrap, #artModal")) {
+            e.preventDefault();
+        }
+    });
+}
+
+setupArtworkProtection();
 
 if (modalClose) modalClose.addEventListener("click", closeModal);
 if (modalBackdrop) modalBackdrop.addEventListener("click", closeModal);
 
 // ================================
-// THEME & LANGUAGE MECHANICS
+// THEME (configured in js/theme-config.js)
 // ================================
+// Чтобы сменить тему сайта: открой js/theme-config.js и измени window.SITE_THEME.
+// Доступные темы: "pink", "halloween", "winter" (новые добавляются в SITE_THEMES ниже).
 
-let currentTheme = localStorage.getItem("site_theme") || "pink";
+const SITE_THEMES = {
+    pink: "pink",
+    "pink-aero": "pink",
+    "pink aero": "pink",
+    halloween: "halloween",
+    winter: "winter",
+    "winter-aero": "winter",
+    "winter aero": "winter",
+    snow: "winter"
+};
 
-function setTheme(theme) {
-    currentTheme = theme;
-    localStorage.setItem("site_theme", theme);
+function resolveSiteTheme(value) {
+    const key = String(value || "").trim().toLowerCase();
+    return SITE_THEMES[key] || "pink";
+}
+
+function applySiteTheme() {
+    const selected = (typeof window !== "undefined" && window.SITE_THEME) ? window.SITE_THEME : "pink";
+    const theme = resolveSiteTheme(selected);
     document.body.setAttribute("data-theme", theme);
+    // Удобный хук для отладки/проверки в консоли
+    window.__ACTIVE_SITE_THEME__ = theme;
+    applyThemeDecor(theme);
+    initThemeEffects(theme);
+    applyCommissionsVisibility();
+}
 
-    // Обновляем активность кнопок в выпадушке
-    document.querySelectorAll(".theme-opt-btn").forEach(btn => {
-        btn.classList.toggle("active", btn.dataset.theme === theme);
+function applyThemeDecor(theme) {
+    const sparkles = document.getElementById("sparkles");
+    if (!sparkles) return;
+
+    const presets = {
+        pink: ["✦", "✧", "✦", "⋆", "✧"],
+        halloween: ["✦", "🎃", "✧", "🦇", "✦"],
+        winter: ["❄", "✦", "❅", "✧", "❆"]
+    };
+    const chars = presets[theme] || presets.pink;
+    const spans = sparkles.querySelectorAll("span");
+    spans.forEach((span, i) => {
+        span.textContent = chars[i % chars.length];
     });
 }
 
+function initThemeEffects(theme) {
+    const container = document.getElementById("themeEffects");
+    if (!container) return;
+    container.innerHTML = "";
+    container.className = "theme-effects theme-effects-" + theme;
+
+    if (theme === "winter") {
+        startSnowfall(container);
+        startCursorParticles();
+    } else if (theme === "halloween") {
+        startCursorParticles();
+    } else {
+        startCursorParticles();
+    }
+}
+
+function startSnowfall(container) {
+    const layer = document.createElement("div");
+    layer.className = "snow-layer";
+    container.appendChild(layer);
+
+    const flakeCount = 42;
+    for (let i = 0; i < flakeCount; i++) {
+        const flake = document.createElement("span");
+        flake.className = "snowflake";
+        const size = 4 + Math.random() * 8;
+        const left = Math.random() * 100;
+        const duration = 9 + Math.random() * 10;
+        const delay = Math.random() * -duration;
+        const drift = (Math.random() - 0.5) * 80;
+        const opacity = 0.35 + Math.random() * 0.55;
+        flake.style.width = size + "px";
+        flake.style.height = size + "px";
+        flake.style.left = left + "vw";
+        flake.style.animationDuration = duration + "s";
+        flake.style.animationDelay = delay + "s";
+        flake.style.opacity = String(opacity);
+        flake.style.setProperty("--drift", drift.toFixed(1) + "px");
+        layer.appendChild(flake);
+    }
+}
+
+function startCursorParticles() {
+    if (window.__themeCursorParticlesBound) return;
+    window.__themeCursorParticlesBound = true;
+
+    let last = 0;
+    window.addEventListener("pointermove", (e) => {
+        const active = window.__ACTIVE_SITE_THEME__ || "pink";
+        if (active !== "winter" && active !== "halloween") return;
+
+        const now = performance.now();
+        const minInterval = active === "winter" ? 34 : 60;
+        if (now - last < minInterval) return;
+        if (Math.random() < (active === "winter" ? 0.25 : 0.45)) return;
+        last = now;
+
+        spawnCursorParticle(e.clientX, e.clientY, active);
+    }, { passive: true });
+}
+
+function spawnCursorParticle(x, y, theme) {
+    const el = document.createElement("span");
+    el.className = "cursor-particle cursor-particle-" + theme;
+
+    if (theme === "winter") {
+        const chars = ["✦", "❄", "•", "✧"];
+        el.textContent = chars[Math.floor(Math.random() * chars.length)];
+        el.style.fontSize = (8 + Math.random() * 10).toFixed(0) + "px";
+        el.style.setProperty("--dx", ((Math.random() - 0.5) * 26).toFixed(1) + "px");
+        el.style.setProperty("--dy", (10 + Math.random() * 26).toFixed(1) + "px");
+        el.style.animationDuration = (700 + Math.random() * 500).toFixed(0) + "ms";
+    } else {
+        // halloween: tiny warm sparks
+        const chars = ["✦", "•", "✧"];
+        el.textContent = chars[Math.floor(Math.random() * chars.length)];
+        el.style.fontSize = (7 + Math.random() * 8).toFixed(0) + "px";
+        el.style.setProperty("--dx", ((Math.random() - 0.5) * 22).toFixed(1) + "px");
+        el.style.setProperty("--dy", (-18 - Math.random() * 18).toFixed(1) + "px");
+        el.style.animationDuration = (600 + Math.random() * 450).toFixed(0) + "ms";
+    }
+
+    el.style.left = x + "px";
+    el.style.top = y + "px";
+    document.body.appendChild(el);
+    el.addEventListener("animationend", () => el.remove(), { once: true });
+}
+
 document.addEventListener("DOMContentLoaded", () => {
-    // 1. Инициализация языка
+    // Язык
     document.querySelectorAll(".lang-btn").forEach(btn => {
         btn.addEventListener("click", () => {
             setLanguage(btn.dataset.lang);
@@ -405,30 +736,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
     setLanguage(currentLang);
 
-    // 2. Инициализация темы
-    setTheme(currentTheme);
-
-    // Открытие/закрытие выпадающего меню тем
-    const themeToggleBtn = document.getElementById("themeToggleBtn");
-    const themeDropdown = document.getElementById("themeDropdown");
-
-    if (themeToggleBtn && themeDropdown) {
-        themeToggleBtn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            themeDropdown.classList.toggle("open");
-        });
-
-        // Клик по варианту темы
-        document.querySelectorAll(".theme-opt-btn").forEach(btn => {
-            btn.addEventListener("click", () => {
-                setTheme(btn.dataset.theme);
-                themeDropdown.classList.remove("open");
-            });
-        });
-
-        // Закрываем меню при клике в любое другое место
-        document.addEventListener("click", () => {
-            themeDropdown.classList.remove("open");
-        });
-    }
+    // Тема (без UI-переключателя, задаётся в js/theme-config.js)
+    applySiteTheme();
 });

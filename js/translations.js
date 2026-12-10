@@ -12,7 +12,6 @@ const translations = {
         "status.lastUpdate": "last update:",
         "footer.madeWith": "made with ♡",
         "footer.hopes": "hopes and dreams",
-        "theme.btn": "Темы [NEW]",
         "nav.news": "Новости",
 
         // Главная (Home)
@@ -100,7 +99,6 @@ const translations = {
         "status.lastUpdate": "last update:",
         "footer.madeWith": "made with ♡",
         "footer.hopes": "hopes and dreams",
-        "theme.btn": "Themes [NEW]",
         "nav.news": "News",
 
         // Home

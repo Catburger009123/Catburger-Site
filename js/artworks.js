@@ -294,4 +294,12 @@ const artworks = [
         tags: ["digital", "character", "2026"],
         nsfw: false
     },
+
+                                                                                                                                                {
+        title: "Meltie the lava lamp",
+        image: "images/lavaLampGirl.webp",
+        description: "Lava Lamp Humanisation. Her name is Meltie",
+        tags: ["digital", "character", "2026"],
+        nsfw: false
+    },
 ];
