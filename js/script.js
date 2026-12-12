@@ -84,6 +84,7 @@ function setLanguage(lang) {
     if (typeof renderFeatured === "function") renderFeatured();
     if (typeof renderGallery === "function") renderGallery();
     if (typeof renderProjects === "function") renderProjects();
+    if (typeof updateLocalTimeWidget === "function") updateLocalTimeWidget();
 }
 
 
@@ -639,6 +640,189 @@ function applyThemeDecor(theme) {
     });
 }
 
+const LOCAL_TIME_ZONE = "Europe/Warsaw"; // Wroclaw, Poland
+let localTimeTimer = null;
+
+function updateLocalTimeWidget() {
+    const valueEl = document.getElementById("localTimeValue");
+    const metaEl = document.getElementById("localTimeMeta");
+    if (!valueEl || !metaEl) return;
+
+    const locale = currentLang === "ru" ? "ru-RU" : "en-US";
+    const now = new Date();
+
+    const timeText = new Intl.DateTimeFormat(locale, {
+        timeZone: LOCAL_TIME_ZONE,
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false
+    }).format(now);
+
+    const dateText = new Intl.DateTimeFormat(locale, {
+        timeZone: LOCAL_TIME_ZONE,
+        weekday: "long",
+        day: "2-digit",
+        month: "long",
+        year: "numeric"
+    }).format(now);
+
+    const city = (typeof translations !== "undefined" && translations[currentLang] && translations[currentLang]["localTime.city"])
+        ? translations[currentLang]["localTime.city"]
+        : "Wroclaw, Poland";
+
+    valueEl.textContent = timeText;
+    metaEl.textContent = `${city} · ${dateText}`;
+}
+
+function startLocalTimeWidget() {
+    if (localTimeTimer) clearInterval(localTimeTimer);
+    updateLocalTimeWidget();
+    localTimeTimer = setInterval(updateLocalTimeWidget, 1000);
+    setupLocalTimePullWidget();
+}
+
+let localTimeHideTimer = null;
+let localTimeWidgetBound = false;
+
+function setupLocalTimePullWidget() {
+    const widget = document.getElementById("localTimeWidget");
+    const pull = document.getElementById("localTimePull");
+    const panel = document.getElementById("localTimePanel");
+    if (!widget || !pull || !panel || localTimeWidgetBound) return;
+    localTimeWidgetBound = true;
+
+    let isOpen = false;
+    let dragging = false;
+    let startY = 0;
+    let dragDelta = 0;
+    let pointerId = null;
+    let moved = false;
+
+    const getClosedOffset = () => {
+        // Hide panel completely but keep rope visible.
+        const panelH = panel.offsetHeight || 90;
+        return -(panelH + 8);
+    };
+
+    const applyClosedPosition = () => {
+        widget.style.transform = `translateY(${getClosedOffset()}px)`;
+    };
+
+    const setOpen = (open, animate = true) => {
+        isOpen = !!open;
+        widget.classList.toggle("is-open", isOpen);
+        widget.classList.toggle("is-collapsed", !isOpen);
+        widget.classList.toggle("is-dragging", false);
+        widget.style.transition = animate ? "" : "none";
+        widget.style.transform = isOpen ? "translateY(0px)" : `translateY(${getClosedOffset()}px)`;
+        pull.setAttribute("aria-expanded", isOpen ? "true" : "false");
+        pull.setAttribute("aria-label", isOpen ? "Close local time panel" : "Open local time panel");
+        if (isOpen) scheduleLocalTimeAutoClose();
+        else clearLocalTimeAutoClose();
+    };
+
+    const scheduleLocalTimeAutoClose = () => {
+        clearLocalTimeAutoClose();
+        localTimeHideTimer = setTimeout(() => {
+            setOpen(false);
+        }, 5000);
+    };
+
+    const clearLocalTimeAutoClose = () => {
+        if (localTimeHideTimer) {
+            clearTimeout(localTimeHideTimer);
+            localTimeHideTimer = null;
+        }
+    };
+
+    const onPointerDown = (e) => {
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        dragging = true;
+        moved = false;
+        pointerId = e.pointerId;
+        startY = e.clientY;
+        dragDelta = 0;
+        widget.classList.add("is-dragging");
+        widget.style.transition = "none";
+        pull.setPointerCapture?.(e.pointerId);
+        clearLocalTimeAutoClose();
+        e.preventDefault();
+    };
+
+    const onPointerMove = (e) => {
+        if (!dragging || e.pointerId !== pointerId) return;
+        const closedOffset = getClosedOffset();
+        const rawDelta = e.clientY - startY;
+        if (Math.abs(rawDelta) > 6) moved = true;
+        dragDelta = rawDelta;
+
+        let next;
+        if (isOpen) {
+            // dragging up closes
+            next = Math.min(0, Math.max(closedOffset, rawDelta));
+        } else {
+            // dragging down opens
+            next = Math.min(0, Math.max(closedOffset, closedOffset + rawDelta));
+        }
+        widget.style.transform = `translateY(${Math.round(next)}px)`;
+
+        // Rope stretch feel
+        const pullDist = isOpen ? Math.max(0, -rawDelta) : Math.max(0, rawDelta);
+        const stretch = Math.min(22, pullDist * 0.2);
+        pull.style.setProperty("--rope-stretch", stretch.toFixed(1) + "px");
+    };
+
+    const endDrag = (e) => {
+        if (!dragging || (pointerId !== null && e.pointerId !== pointerId)) return;
+        dragging = false;
+        widget.classList.remove("is-dragging");
+        pull.style.setProperty("--rope-stretch", "0px");
+
+        const closedOffset = getClosedOffset();
+        const threshold = Math.min(90, Math.max(55, Math.abs(closedOffset) * 0.45));
+
+        // Small click/tap toggles; drag needs threshold.
+        if (!moved) {
+            setOpen(!isOpen);
+            pointerId = null;
+            dragDelta = 0;
+            return;
+        }
+
+        if (isOpen) {
+            if (dragDelta < -threshold) setOpen(false);
+            else setOpen(true);
+        } else {
+            if (dragDelta > threshold) setOpen(true);
+            else setOpen(false);
+        }
+
+        pointerId = null;
+        dragDelta = 0;
+    };
+
+    pull.addEventListener("pointerdown", onPointerDown);
+    pull.addEventListener("pointermove", onPointerMove);
+    pull.addEventListener("pointerup", endDrag);
+    pull.addEventListener("pointercancel", endDrag);
+
+    // Any interaction with rope while open resets autoclose timer.
+    ["pointerenter", "pointermove", "focusin", "click", "touchstart"].forEach((evt) => {
+        pull.addEventListener(evt, () => {
+            if (isOpen && !dragging) scheduleLocalTimeAutoClose();
+        }, { passive: true });
+    });
+
+    window.addEventListener("resize", () => {
+        if (!isOpen && !dragging) applyClosedPosition();
+    });
+
+    // Start hidden except rope
+    setOpen(false, false);
+    clearLocalTimeAutoClose();
+}
+
 function initThemeEffects(theme) {
     const container = document.getElementById("themeEffects");
     if (!container) return;
@@ -738,4 +922,5 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Тема (без UI-переключателя, задаётся в js/theme-config.js)
     applySiteTheme();
+    startLocalTimeWidget();
 });
