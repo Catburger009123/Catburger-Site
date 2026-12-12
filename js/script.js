@@ -85,6 +85,7 @@ function setLanguage(lang) {
     if (typeof renderGallery === "function") renderGallery();
     if (typeof renderProjects === "function") renderProjects();
     if (typeof updateLocalTimeWidget === "function") updateLocalTimeWidget();
+    if (typeof scheduleLangSticker === "function") scheduleLangSticker();
 }
 
 
@@ -640,7 +641,7 @@ function applyThemeDecor(theme) {
     });
 }
 
-const LOCAL_TIME_ZONE = "Europe/Warsaw"; // Wroclaw, Poland
+const LOCAL_TIME_ZONE = "Europe/Warsaw";
 let localTimeTimer = null;
 
 function updateLocalTimeWidget() {
@@ -667,18 +668,92 @@ function updateLocalTimeWidget() {
         year: "numeric"
     }).format(now);
 
-    const city = (typeof translations !== "undefined" && translations[currentLang] && translations[currentLang]["localTime.city"])
-        ? translations[currentLang]["localTime.city"]
-        : "";
-
     valueEl.textContent = timeText;
-    metaEl.textContent = `${city} · ${dateText}`;
+    metaEl.textContent = dateText;
 }
 
 function startLocalTimeWidget() {
     if (localTimeTimer) clearInterval(localTimeTimer);
     updateLocalTimeWidget();
     localTimeTimer = setInterval(updateLocalTimeWidget, 1000);
+}
+
+// ================================
+// LANGUAGE STICKER (points at the language buttons, click to dismiss)
+// ================================
+
+let langStickerFrame = null;
+
+function positionLangSticker() {
+    const sticker = document.getElementById("langSticker");
+    const switcher = document.querySelector(".lang-switcher");
+    if (!sticker || !switcher) return;
+    if (sticker.classList.contains("is-dismissing")) return;
+
+    const rect = switcher.getBoundingClientRect();
+    const marker = sticker.querySelector(".lang-sticker-arrow-tip");
+    if (!rect.width || !marker) {
+        sticker.classList.add("is-hidden");
+        return;
+    }
+
+    // Rough placement from the rotated bounding box, then correct it with
+    // the actual arrow-tip position so the arrow points at the buttons.
+    const size = sticker.getBoundingClientRect();
+    const left = rect.left - size.width - 12;
+    if (left < 8) {
+        sticker.classList.add("is-hidden");
+        return;
+    }
+
+    sticker.classList.remove("is-hidden");
+    sticker.style.left = "0px";
+    sticker.style.top = "0px";
+
+    const tip = marker.getBoundingClientRect();
+    const targetX = rect.left - 14;
+    const targetY = rect.top + (rect.height / 2);
+    const dx = targetX - (tip.left + (tip.width / 2));
+    const dy = targetY - (tip.top + (tip.height / 2));
+
+    sticker.style.left = Math.round(dx) + "px";
+    sticker.style.top = Math.round(dy) + "px";
+}
+
+function scheduleLangSticker() {
+    if (typeof requestAnimationFrame !== "function") {
+        positionLangSticker();
+        return;
+    }
+    if (langStickerFrame !== null) return;
+    langStickerFrame = requestAnimationFrame(() => {
+        langStickerFrame = null;
+        positionLangSticker();
+    });
+}
+
+function initLangSticker() {
+    const sticker = document.getElementById("langSticker");
+    if (!sticker) return;
+
+    // Dismissal lives only in this page load: a refresh (Ctrl+F5 included)
+    // brings the sticker back, navigating inside the site does not.
+    sticker.addEventListener("click", () => {
+        if (sticker.classList.contains("is-dismissing")) return;
+        sticker.classList.add("is-dismissing");
+        sticker.disabled = true;
+
+        const remove = () => sticker.remove();
+        const reduceMotion = window.matchMedia
+            && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (reduceMotion) {
+            remove();
+            return;
+        }
+
+        sticker.addEventListener("animationend", remove, { once: true });
+        setTimeout(remove, 2200);
+    });
 }
 
 function initThemeEffects(theme) {
@@ -781,4 +856,14 @@ document.addEventListener("DOMContentLoaded", () => {
     // Тема (без UI-переключателя, задаётся в js/theme-config.js)
     applySiteTheme();
     startLocalTimeWidget();
+
+    // Стикер-подсказка у переключателя языка
+    initLangSticker();
+    positionLangSticker();
+    window.addEventListener("resize", scheduleLangSticker);
+    window.addEventListener("scroll", scheduleLangSticker, { passive: true });
+    window.addEventListener("load", scheduleLangSticker);
+    if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(scheduleLangSticker).catch(() => {});
+    }
 });

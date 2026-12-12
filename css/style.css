@@ -249,6 +249,140 @@ body[data-theme="winter"] .local-time-meta { color: #5d7f9f; }
 }
 
 /* =========================================================
+   LANGUAGE STICKER (sticky note pointing at the lang buttons)
+========================================================= */
+
+.lang-sticker {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 35;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 5px;
+    width: 230px;
+    padding: 12px 12px 10px;
+    border: 0;
+    border-radius: 2px;
+    background: linear-gradient(158deg, #fff8bd 0%, #ffea86 72%, #ffe066 100%);
+    color: #3a382b;
+    font-family: "Comic Sans MS", "Comic Sans", cursive;
+    font-size: 13px;
+    line-height: 1.35;
+    letter-spacing: 0.2px;
+    text-align: right;
+    white-space: normal;
+    cursor: pointer;
+    pointer-events: auto;
+    transform: rotate(-3deg);
+    transform-origin: 50% 50%;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.55),
+        0 12px 22px rgba(96, 82, 24, 0.18),
+        0 3px 7px rgba(96, 82, 24, 0.12);
+    opacity: 1;
+    visibility: visible;
+    transition:
+        opacity 0.35s ease,
+        visibility 0.35s ease,
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.lang-sticker.is-hidden {
+    opacity: 0;
+    visibility: hidden;
+}
+
+.lang-sticker:not(.is-hidden):hover {
+    transform: rotate(-2deg) translateY(-2px);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.6),
+        0 16px 28px rgba(96, 82, 24, 0.22),
+        0 4px 9px rgba(96, 82, 24, 0.14);
+}
+
+.lang-sticker::before {
+    content: "";
+    position: absolute;
+    top: -9px;
+    left: 50%;
+    width: 72px;
+    height: 20px;
+    transform: translateX(-50%) rotate(-2deg);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.28));
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    pointer-events: none;
+}
+
+.lang-sticker::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    border-style: solid;
+    border-width: 0 0 18px 18px;
+    border-color: transparent transparent #f2d75f transparent;
+    pointer-events: none;
+}
+
+.lang-sticker-text {
+    max-width: 206px;
+}
+
+.lang-sticker-arrow {
+    display: block;
+    width: 130px;
+    height: 40px;
+    margin-right: -8px;
+    flex: 0 0 auto;
+}
+
+.lang-sticker.is-dismissing {
+    animation: sticker-dismiss 1.35s cubic-bezier(0.42, 0, 0.9, 0.55) forwards;
+    pointer-events: none;
+}
+
+@keyframes sticker-dismiss {
+    0% {
+        transform: rotate(-3deg) translateY(0);
+        opacity: 1;
+    }
+    8% {
+        transform: rotate(4deg) translateY(-2px);
+    }
+    16% {
+        transform: rotate(-6deg) translateY(1px);
+    }
+    24% {
+        transform: rotate(5deg) translateY(-3px);
+    }
+    32% {
+        transform: rotate(-3deg) translateY(0);
+    }
+    40% {
+        transform: rotate(3deg) translateY(5px);
+        opacity: 1;
+    }
+    100% {
+        transform: rotate(24deg) translateY(135vh);
+        opacity: 0.85;
+    }
+}
+
+@media (max-width: 1150px) {
+    .lang-sticker { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lang-sticker,
+    .lang-sticker.is-dismissing {
+        animation: none;
+    }
+}
+
+/* =========================================================
    SPARKLES
 ========================================================= */
 
