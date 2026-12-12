@@ -173,47 +173,27 @@ body::before {
 
 
 /* =========================================================
-   LOCAL TIME WIDGET (PULL-DOWN)
+   LOCAL TIME WIDGET
 ========================================================= */
 
 .local-time-widget {
     position: fixed;
-    top: 0;
+    top: 18px;
     right: 18px;
-    z-index: 60;
-    width: 240px;
-    color: var(--text);
-    pointer-events: none; /* only rope is interactive */
-    transition: transform 0.42s cubic-bezier(0.22, 0.9, 0.2, 1);
-    will-change: transform;
-}
-
-.local-time-widget.is-dragging {
-    transition: none;
-}
-
-.local-time-widget.is-collapsed {
-    /* JS sets exact transform based on panel height; this is a safe fallback */
-    transform: translateY(calc(-100% + 58px));
-}
-
-.local-time-widget.is-open {
-    transform: translateY(0);
-}
-
-.local-time-panel {
+    z-index: 40;
     min-width: 210px;
-    padding: 12px 14px 12px;
-    border-radius: 0 0 14px 14px;
+    padding: 10px 14px 12px;
+    border-radius: 14px;
     border: 1px solid rgba(255,255,255,0.8);
-    border-top: 0;
     background:
-        linear-gradient(180deg, rgba(255,255,255,0.84), rgba(248,199,225,0.58));
+        linear-gradient(180deg, rgba(255,255,255,0.78), rgba(248,199,225,0.52));
     box-shadow:
         inset 0 1px 2px rgba(255,255,255,0.95),
         0 10px 24px rgba(111,65,100,0.14);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
+    color: var(--text);
+    pointer-events: none;
 }
 
 .local-time-label {
@@ -240,130 +220,32 @@ body::before {
     color: var(--text-soft);
 }
 
-.local-time-pull {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    margin: 0 18px 0 auto;
-    padding: 0 12px 8px;
-    background: transparent;
-    border: 0;
-    cursor: grab;
-    color: inherit;
-    position: relative;
-    width: 68px;
-    pointer-events: auto;
-    touch-action: none;
-}
-.local-time-pull:active { cursor: grabbing; }
-
-.local-time-rope {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    transform-origin: top center;
-    animation: rope-idle-sway 2.8s ease-in-out infinite;
-}
-.local-time-widget.is-dragging .local-time-rope {
-    animation: none;
-}
-
-.local-time-widget.is-open .local-time-rope {
-    animation-duration: 3.6s;
-}
-
-.local-time-rope-line {
-    width: 5px;
-    height: calc(56px + var(--rope-stretch, 0px));
-    border-radius: 3px;
-    background:
-        repeating-linear-gradient(
-            180deg,
-            #d9bfd0 0px,
-            #d9bfd0 4px,
-            #f7eef4 4px,
-            #f7eef4 8px
-        );
-    box-shadow: 0 0 0 1px rgba(120, 80, 110, 0.12);
-}
-
-.local-time-rope-knot {
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    margin-top: -1px;
-    background: radial-gradient(circle at 35% 35%, #fff7fb, #d7aeca 70%);
-    border: 1px solid rgba(150, 100, 135, 0.28);
-    box-shadow: 0 3px 6px rgba(90, 50, 80, 0.2);
-}
-
-
-
-.local-time-pull:hover .local-time-rope,
-.local-time-pull:focus-visible .local-time-rope {
-    animation: rope-pull-sway 0.5s ease-in-out 2;
-    filter: drop-shadow(0 0 6px rgba(255,255,255,0.45));
-}
-
-@keyframes rope-idle-sway {
-    0%, 100% { transform: rotate(-2deg); }
-    50% { transform: rotate(2deg); }
-}
-@keyframes rope-pull-sway {
-    0%, 100% { transform: rotate(0deg) translateY(0); }
-    25% { transform: rotate(-6deg) translateY(1px); }
-    75% { transform: rotate(6deg) translateY(1px); }
-}
-
-/* Theme styles */
-body[data-theme="halloween"] .local-time-panel {
-    background: linear-gradient(180deg, rgba(53, 33, 63, 0.9), rgba(56, 30, 28, 0.86));
+body[data-theme="halloween"] .local-time-widget {
+    background: linear-gradient(180deg, rgba(53, 33, 63, 0.84), rgba(56, 30, 28, 0.8));
     border-color: rgba(255, 173, 96, 0.28);
     box-shadow: 0 12px 28px rgba(0,0,0,0.32), inset 0 1px 0 rgba(255, 235, 210, 0.12);
 }
 body[data-theme="halloween"] .local-time-label { color: #d9c0ea; opacity: 0.9; }
 body[data-theme="halloween"] .local-time-value { color: #ffbf78; text-shadow: 0 0 10px rgba(255, 160, 90, 0.18); }
 body[data-theme="halloween"] .local-time-meta { color: #eadcf4; }
-body[data-theme="halloween"] .local-time-rope-line {
-    background: repeating-linear-gradient(180deg, #8a5a3a 0px, #8a5a3a 4px, #d8a06a 4px, #d8a06a 8px);
-    box-shadow: 0 0 0 1px rgba(255,160,90,0.12);
-}
-body[data-theme="halloween"] .local-time-rope-knot {
-    background: radial-gradient(circle at 35% 35%, #ffd7a8, #b86a2f 70%);
-    border-color: rgba(255, 170, 100, 0.35);
-}
-body[data-theme="halloween"] .local-time-pull-tag { color: #e8c9a8; }
 
-body[data-theme="winter"] .local-time-panel {
-    background: linear-gradient(180deg, rgba(250, 253, 255, 0.94), rgba(223, 241, 252, 0.84));
+body[data-theme="winter"] .local-time-widget {
+    background: linear-gradient(180deg, rgba(250, 253, 255, 0.88), rgba(223, 241, 252, 0.76));
     border-color: rgba(205, 229, 246, 0.95);
     box-shadow: inset 0 1px 2px rgba(255,255,255,1), 0 12px 26px rgba(120, 165, 210, 0.16);
 }
 body[data-theme="winter"] .local-time-label { color: #6f95b8; }
 body[data-theme="winter"] .local-time-value { color: #4f84b8; text-shadow: 0 1px 0 rgba(255,255,255,0.8); }
 body[data-theme="winter"] .local-time-meta { color: #5d7f9f; }
-body[data-theme="winter"] .local-time-rope-line {
-    background: repeating-linear-gradient(180deg, #b9d7ef 0px, #b9d7ef 4px, #f4fbff 4px, #f4fbff 8px);
-    box-shadow: 0 0 0 1px rgba(120,170,220,0.18);
-}
-body[data-theme="winter"] .local-time-rope-knot {
-    background: radial-gradient(circle at 35% 35%, #ffffff, #a9d3f2 70%);
-    border-color: rgba(150, 200, 235, 0.55);
-}
-body[data-theme="winter"] .local-time-pull-tag { color: #6f9dc2; }
 
 @media (max-width: 700px) {
     .local-time-widget {
+        top: 10px;
         right: 10px;
-        width: 190px;
-    }
-    .local-time-widget.is-collapsed {
-        transform: translateY(calc(-100% + 48px));
+        min-width: 170px;
+        padding: 8px 10px 10px;
     }
     .local-time-value { font-size: 18px; }
-    .local-time-rope-line { height: calc(44px + var(--rope-stretch, 0px)); }
-    .local-time-rope-knot { width: 16px; height: 16px; }
 }
 
 /* =========================================================
