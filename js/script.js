@@ -669,7 +669,7 @@ function updateLocalTimeWidget() {
 
     const city = (typeof translations !== "undefined" && translations[currentLang] && translations[currentLang]["localTime.city"])
         ? translations[currentLang]["localTime.city"]
-        : "Wroclaw, Poland";
+        : "";
 
     valueEl.textContent = timeText;
     metaEl.textContent = `${city} · ${dateText}`;
