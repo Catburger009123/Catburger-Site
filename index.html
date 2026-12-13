@@ -34,9 +34,16 @@
     <button class="lang-sticker is-hidden" id="langSticker" type="button">
         <span class="lang-sticker-text" data-i18n="langSticker.text">тут можно изменить язык кста</span>
         <svg class="lang-sticker-arrow" viewBox="0 0 130 40" fill="none" aria-hidden="true" focusable="false">
-            <path class="lang-sticker-arrow-line" d="M4 36C42 38 84 34 124 13" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
-            <path class="lang-sticker-arrow-head" d="M108 15L124 13L116 26" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle class="lang-sticker-arrow-tip" cx="124" cy="13" r="0.5" fill="none"/>
+            <g class="lang-sticker-arrow-side">
+                <path d="M4 36C42 38 84 34 124 13" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+                <path d="M108 15L124 13L116 26" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle class="lang-sticker-arrow-tip" cx="124" cy="13" r="0.5" fill="none"/>
+            </g>
+            <g class="lang-sticker-arrow-up">
+                <path d="M28 36C54 37 70 26 76 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+                <path d="M64 19L76 5L88 19" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle class="lang-sticker-arrow-up-tip" cx="76" cy="5" r="0.5" fill="none"/>
+            </g>
         </svg>
     </button>
 

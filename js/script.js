@@ -683,6 +683,16 @@ function startLocalTimeWidget() {
 // ================================
 
 let langStickerFrame = null;
+let langStickerMode = "";
+let langStickerWidth = 0;
+let langStickerTarget = null;
+
+// Widths/heights used by the responsive sticker layout.
+const LANG_STICKER_SIDE_WIDTH = 230;
+const LANG_STICKER_COMPACT_MIN = 132;
+const LANG_STICKER_COMPACT_MAX = 186;
+const LANG_STICKER_BELOW_WIDTH = 220;
+const LANG_STICKER_EDGE = 6;
 
 function positionLangSticker() {
     const sticker = document.getElementById("langSticker");
@@ -691,33 +701,100 @@ function positionLangSticker() {
     if (sticker.classList.contains("is-dismissing")) return;
 
     const rect = switcher.getBoundingClientRect();
-    const marker = sticker.querySelector(".lang-sticker-arrow-tip");
-    if (!rect.width || !marker) {
+    if (!rect.width) {
         sticker.classList.add("is-hidden");
         return;
     }
 
-    // Rough placement from the rotated bounding box, then correct it with
-    // the actual arrow-tip position so the arrow points at the buttons.
-    const size = sticker.getBoundingClientRect();
-    const left = rect.left - size.width - 12;
-    if (left < 8) {
-        sticker.classList.add("is-hidden");
-        return;
+    // How much room is left of the language buttons?
+    // wide screen -> full note on the left,
+    // tighter room -> smaller note with a slightly larger font,
+    // no room -> move below the buttons with the arrow pointing up.
+    const gap = rect.left;
+    let mode = "below";
+    let width = LANG_STICKER_BELOW_WIDTH;
+
+    if (gap >= LANG_STICKER_SIDE_WIDTH + 22) {
+        mode = "side";
+        width = LANG_STICKER_SIDE_WIDTH;
+    } else if (gap >= LANG_STICKER_COMPACT_MIN + 14) {
+        mode = "compact";
+        width = Math.max(
+            LANG_STICKER_COMPACT_MIN,
+            Math.min(LANG_STICKER_COMPACT_MAX, Math.floor(gap - 22))
+        );
+    }
+
+    if (mode !== langStickerMode) {
+        langStickerMode = mode;
+        sticker.classList.toggle("is-compact", mode === "compact");
+        sticker.classList.toggle("is-below", mode === "below");
+        langStickerTarget = null;
+    }
+    if (mode === "below") {
+        if (langStickerWidth !== 0) {
+            langStickerWidth = 0;
+            sticker.style.width = "";
+            langStickerTarget = null;
+        }
+    } else if (width !== langStickerWidth) {
+        langStickerWidth = width;
+        sticker.style.width = width + "px";
+        langStickerTarget = null;
     }
 
     sticker.classList.remove("is-hidden");
-    sticker.style.left = "0px";
-    sticker.style.top = "0px";
+
+    const below = mode === "below";
+    const marker = below
+        ? sticker.querySelector(".lang-sticker-arrow-up-tip")
+        : sticker.querySelector(".lang-sticker-arrow-tip");
+    if (!marker) return;
 
     const tip = marker.getBoundingClientRect();
-    const targetX = rect.left - 14;
-    const targetY = rect.top + (rect.height / 2);
+    const targetX = below
+        ? rect.left + (rect.width / 2)
+        : rect.left - 14;
+    const targetY = below
+        ? rect.bottom + 26
+        : rect.top + (rect.height / 2);
+
+    const styles = getComputedStyle(sticker);
+    const currentLeft = parseFloat(styles.left) || 0;
+    const currentTop = parseFloat(styles.top) || 0;
     const dx = targetX - (tip.left + (tip.width / 2));
     const dy = targetY - (tip.top + (tip.height / 2));
 
-    sticker.style.left = Math.round(dx) + "px";
-    sticker.style.top = Math.round(dy) + "px";
+    let nextLeft = Math.round(currentLeft + dx);
+    let nextTop = Math.round(currentTop + dy);
+
+    // Keep the whole note inside the window (small screens, big zoom).
+    const box = sticker.getBoundingClientRect();
+    const left = box.left + (nextLeft - currentLeft);
+    const right = box.right + (nextLeft - currentLeft);
+    const top = box.top + (nextTop - currentTop);
+    let shiftX = 0;
+    let shiftY = 0;
+    if (left < LANG_STICKER_EDGE) shiftX = LANG_STICKER_EDGE - left;
+    else if (right > window.innerWidth - LANG_STICKER_EDGE) {
+        shiftX = window.innerWidth - LANG_STICKER_EDGE - right;
+    }
+    if (top < LANG_STICKER_EDGE) shiftY = LANG_STICKER_EDGE - top;
+
+    nextLeft = Math.round(nextLeft + shiftX);
+    nextTop = Math.round(nextTop + shiftY);
+
+    if (
+        langStickerTarget
+        && langStickerTarget.left === nextLeft
+        && langStickerTarget.top === nextTop
+    ) {
+        return;
+    }
+
+    langStickerTarget = { left: nextLeft, top: nextTop };
+    sticker.style.left = nextLeft + "px";
+    sticker.style.top = nextTop + "px";
 }
 
 function scheduleLangSticker() {
@@ -767,9 +844,8 @@ function initThemeEffects(theme) {
         startCursorParticles();
     } else if (theme === "halloween") {
         startCursorParticles();
-    } else {
-        startCursorParticles();
     }
+    // "pink" has no spark trail, so no pointer listener is needed at all.
 }
 
 function startSnowfall(container) {
@@ -777,7 +853,7 @@ function startSnowfall(container) {
     layer.className = "snow-layer";
     container.appendChild(layer);
 
-    const flakeCount = 42;
+    const flakeCount = 30;
     for (let i = 0; i < flakeCount; i++) {
         const flake = document.createElement("span");
         flake.className = "snowflake";
