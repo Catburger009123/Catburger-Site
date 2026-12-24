@@ -10,6 +10,7 @@
     <meta http-equiv="Expires" content="0">
     <title>Catburger ★ art garden</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/community.css">
 </head>
 
 <body>
@@ -98,13 +99,25 @@
                 <button class="nav-button" data-page="links">
                     <span data-i18n="nav.links">Links</span>
                 </button>
+
+                <button class="nav-button" data-page="guestbook">
+                    <span data-i18n="nav.guestbook">Guestbook</span>
+                </button>
+
+                <button class="nav-button account-nav-btn" id="openAccountBtn" type="button">
+                    <span data-i18n="nav.account">Account</span>
+                    <span class="account-nav-status" id="accountNavStatus"></span>
+                </button>
+
+                <button class="nav-button admin-nav-btn" data-page="admin" id="adminNavBtn" hidden>
+                    <span data-i18n="nav.admin">Admin panel</span>
+                </button>
             </nav>
 
             <!-- Заметная кнопка открытия новостей -->
-                <button class="nav-button news-nav-btn" id="openNewsBtn">
-                    <span data-i18n="nav.news">NEWS</span>
-                </button>
-            </nav>
+            <button class="nav-button news-nav-btn" id="openNewsBtn">
+                <span data-i18n="nav.news">NEWS</span>
+            </button>
 
             <!-- Переключатель языков -->
             <div class="lang-switcher">
@@ -423,7 +436,7 @@
                                     <i data-i18n="skills.payMethods">Принимаемые способы оплаты</i> <br>
                                     • USDT (TON network) <br />
                                     • REF, Mann Co. Keys, MvM Tickets (TF2) <br />
-                                    <span data-i18n="skills>extra3"> • Telegram Stars (well uhh) </span>
+                                    <span data-i18n="skills.extra4"> • Telegram Stars (well uhh) </span>
                                 </p>
                             </div>
                         </div>
@@ -532,6 +545,60 @@
 
             </section>
 
+
+            <!-- =================================================
+                 GUESTBOOK
+            ================================================== -->
+
+            <section class="page" id="page-guestbook">
+
+                <div class="aero-window content-window guestbook-window">
+                    <div class="window-titlebar">
+                        <div class="window-controls">
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </div>
+                        <span>guestbook.exe</span>
+                    </div>
+
+                    <div class="window-content">
+                        <div class="section-heading guestbook-intro">
+                            <div>
+                                <span class="tiny-label" data-i18n="guestbook.label">VISITOR LOG</span>
+                                <h1 data-i18n="guestbook.title">Guestbook ✦</h1>
+                                <p data-i18n="guestbook.desc">Leave a note for me and other visitors.</p>
+                            </div>
+                        </div>
+
+                        <div id="guestbookComments"></div>
+                    </div>
+                </div>
+
+            </section>
+
+
+            <!-- =================================================
+                 ADMIN PANEL
+            ================================================== -->
+
+            <section class="page" id="page-admin">
+
+                <div class="aero-window content-window">
+                    <div class="window-titlebar">
+                        <div class="window-controls">
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </div>
+                        <span>admin_panel.exe</span>
+                    </div>
+
+                    <div class="window-content" id="adminContent"></div>
+                </div>
+
+            </section>
+
         </main>
 
     </div>
@@ -578,6 +645,8 @@
                     </div>
                 </div>
             </div>
+
+            <div class="art-modal-comments" id="artComments"></div>
         </div>
     </div>
 
@@ -623,7 +692,33 @@
                     <br>
                     - Delete Herobrine
                 </p>
+
+                <div id="newsComments"></div>
             </div>
+        </div>
+    </div>
+
+    <!-- =====================================================
+         ACCOUNT MODAL
+    ====================================================== -->
+
+    <div class="modal" id="accountModal" aria-hidden="true">
+        <div class="modal-backdrop" id="accountModalBackdrop"></div>
+
+        <div class="account-modal aero-window content-window">
+            <div class="window-titlebar">
+                <div class="window-controls">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
+                <span>account.exe</span>
+                <button class="modal-close" id="accountModalClose">×</button>
+            </div>
+
+            <div class="window-content" id="accountModalContent"></div>
+        </div>
+    </div>
 
 
     <!-- =====================================================
@@ -633,6 +728,10 @@
     <script src="js/translations.js"></script>
     <script src="js/artworks.js"></script>
     <script src="js/projects.js"></script>
+    <script src="js/api-config.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/comments.js"></script>
+    <script src="js/community-ui.js"></script>
     <script src="js/script.js"></script>
 
 </body>

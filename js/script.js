@@ -62,6 +62,7 @@ function setLanguage(lang) {
     }
 
     currentLang = lang;
+    window.CATBURGER_LANG = lang;
     localStorage.setItem("site_lang", lang);
 
     // Переводим все статичные элементы с атрибутом data-i18n
@@ -86,6 +87,12 @@ function setLanguage(lang) {
     if (typeof renderProjects === "function") renderProjects();
     if (typeof updateLocalTimeWidget === "function") updateLocalTimeWidget();
     if (typeof scheduleLangSticker === "function") scheduleLangSticker();
+    if (typeof renderCommunityUI === "function") renderCommunityUI();
+}
+
+function renderCommunityUI() {
+    if (window.CatburgerCommunityUI) window.CatburgerCommunityUI.renderAll();
+    if (window.CatburgerComments) window.CatburgerComments.refreshAll();
 }
 
 
@@ -175,6 +182,12 @@ const newsModalBackdrop = document.getElementById("newsModalBackdrop");
 
 function openNewsModal() {
     if (newsModal) newsModal.classList.add("open");
+    if (window.CatburgerComments) {
+        window.CatburgerComments.show(
+            document.getElementById("newsComments"),
+            window.CatburgerComments.postIds.news
+        );
+    }
 }
 
 function closeNewsModal() {
@@ -421,6 +434,14 @@ function openModal(artwork) {
     startFlyingWatermarks();
 
     loadProtectedImage(artwork.image, title, requestId);
+
+    // Per-artwork comments, keyed by a stable post identifier.
+    if (window.CatburgerComments && window.CatburgerUtil) {
+        window.CatburgerComments.show(
+            document.getElementById("artComments"),
+            window.CatburgerUtil.artworkPostId(artwork)
+        );
+    }
 }
 
 function closeModal() {
@@ -428,6 +449,9 @@ function closeModal() {
     modalImageRequestId += 1;
     stopFlyingWatermarks();
     clearModalArtwork();
+    if (window.CatburgerComments) {
+        window.CatburgerComments.hide(document.getElementById("artComments"));
+    }
 }
 
 function clearModalArtwork() {
@@ -928,6 +952,16 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
     setLanguage(currentLang);
+
+    // CGI community features: session check, guestbook, account & admin UI
+    if (window.CatburgerCommunityUI) window.CatburgerCommunityUI.init();
+    if (window.CatburgerComments) {
+        window.CatburgerComments.show(
+            document.getElementById("guestbookComments"),
+            window.CatburgerComments.postIds.guestbook
+        );
+    }
+    if (window.CatburgerAuth) window.CatburgerAuth.refresh();
 
     // Тема (без UI-переключателя, задаётся в js/theme-config.js)
     applySiteTheme();

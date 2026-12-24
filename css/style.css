@@ -2754,14 +2754,37 @@ body[data-theme="winter"] .commissions-cover-sub {
     max-height:
         92vh;
 
-    overflow:
+    overflow-x:
         hidden;
+
+    overflow-y:
+        auto;
 
     position:
         relative;
 
     z-index:
         2;
+
+}
+
+
+.art-modal > .window-titlebar {
+
+    position:
+        sticky;
+
+    top:
+        0;
+
+    z-index:
+        5;
+
+    backdrop-filter:
+        blur(10px);
+
+    -webkit-backdrop-filter:
+        blur(10px);
 
 }
 
@@ -2805,9 +2828,6 @@ body[data-theme="winter"] .commissions-cover-sub {
 
     grid-template-columns:
         minmax(0, 1fr) 250px;
-
-    max-height:
-        calc(92vh - 35px);
 
 }
 
@@ -3262,9 +3282,6 @@ body[data-theme="winter"] .flying-watermark {
 
         grid-template-columns:
             1fr;
-
-        overflow:
-            auto;
 
     }
 
