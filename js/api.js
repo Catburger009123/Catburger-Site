@@ -103,6 +103,7 @@
             updateUser: (fields) => post("admin.py", Object.assign({ action: "update_user" }, fields)),
             deleteUser: (id) => post("admin.py", { action: "delete_user", id }),
             listComments: () => post("admin.py", { action: "list_comments" }),
+            updateComment: (fields) => post("admin.py", Object.assign({ action: "update_comment" }, fields)),
             deleteComment: (id) => post("admin.py", { action: "delete_comment", id })
         }
     };

@@ -41,6 +41,7 @@
         if (user.is_admin) flags.push(`<span class="admin-flag flag-admin">${escapeHtml(t("account.badgeAdmin"))}</span>`);
         if (user.is_cool) flags.push(`<span class="admin-flag flag-cool">✦ ${escapeHtml(t("account.badgeCool"))}</span>`);
         if (user.is_verified) flags.push(`<span class="admin-flag flag-verified">✓ ${escapeHtml(t("account.badgeVerified"))}</span>`);
+        if (user.is_lox || user.lox || user.is_loh || user.loh) flags.push(`<span class="admin-flag flag-loh">⚠ ${escapeHtml(t("comments.loh"))}</span>`);
         return flags.length ? flags.join(" ") : `<span class="admin-flag flag-none">—</span>`;
     }
 
@@ -86,27 +87,8 @@
             const offlineNote = !auth.available
                 ? `<div class="community-status status-error">${escapeHtml(t("account.apiUnavailable"))} <code>${escapeHtml(api.endpoint("account.py"))}</code></div>`
                 : "";
-            accountContent.innerHTML = `
-                ${noticeHtml}
-                ${offlineNote}
-                <div class="account-auth-layout">
-                    <div class="account-card">
-                        <span class="tiny-label" data-i18n="account.signInLabel">SIGN IN</span>
-                        <h2 data-i18n="account.login">Login</h2>
-                        <form id="accountLoginForm" class="community-form">
-                            <label class="field-label">
-                                <span data-i18n="account.username">Username</span>
-                                <input class="community-input" type="text" name="username" required maxlength="40" autocomplete="username">
-                            </label>
-                            <label class="field-label">
-                                <span data-i18n="account.password">Password</span>
-                                <input class="community-input" type="password" name="password" required autocomplete="current-password">
-                            </label>
-                            <div class="community-status" data-role="login-status" aria-live="polite"></div>
-                            <button class="aero-button" type="submit" data-i18n="account.signIn">Sign in →</button>
-                        </form>
-                    </div>
-
+            const registrationOpen = global.SITE_ALLOW_REGISTRATION !== false;
+            const registerBlock = registrationOpen ? `
                     <div class="account-card">
                         <span class="tiny-label" data-i18n="account.registerLabel">NEW ACCOUNT</span>
                         <h2 data-i18n="account.register">Register</h2>
@@ -124,10 +106,37 @@
                                 <input class="community-input" type="password" name="confirm" required minlength="4" autocomplete="new-password">
                             </label>
                             <div class="community-status" data-role="register-status" aria-live="polite"></div>
-                            <button class="aero-button" type="submit" data-i18n="account.createAccount">Create account ✦</button>
+                            <button class="aero-button" type="submit" data-i18n="account.createAccount">Create account ?</button>
                         </form>
                         <p class="account-note" data-i18n="account.firstAdminNote"></p>
+                    </div>` : `
+                    <div class="account-card">
+                        <span class="tiny-label" data-i18n="account.registerLabel">NEW ACCOUNT</span>
+                        <h2 data-i18n="account.register">Register</h2>
+                        <p class="account-note" data-i18n="account.registrationClosed">Registration is currently closed. If you need an account, contact the site owner.</p>
+                    </div>`;
+
+            accountContent.innerHTML = `
+                ${noticeHtml}
+                ${offlineNote}
+                <div class="account-auth-layout">
+                    <div class="account-card">
+                        <span class="tiny-label" data-i18n="account.signInLabel">SIGN IN</span>
+                        <h2 data-i18n="account.login">Login</h2>
+                        <form id="accountLoginForm" class="community-form">
+                            <label class="field-label">
+                                <span data-i18n="account.username">Username</span>
+                                <input class="community-input" type="text" name="username" required maxlength="40" autocomplete="username">
+                            </label>
+                            <label class="field-label">
+                                <span data-i18n="account.password">Password</span>
+                                <input class="community-input" type="password" name="password" required autocomplete="current-password">
+                            </label>
+                            <div class="community-status" data-role="login-status" aria-live="polite"></div>
+                            <button class="aero-button" type="submit" data-i18n="account.signIn">Sign in ?</button>
+                        </form>
                     </div>
+                    ${registerBlock}
                 </div>
             `;
 
@@ -151,7 +160,7 @@
                 }
             });
 
-            registerForm.addEventListener("submit", async (e) => {
+            if (registerForm) registerForm.addEventListener("submit", async (e) => {
                 e.preventDefault();
                 const status = registerForm.querySelector('[data-role="register-status"]');
                 const btn = registerForm.querySelector('button[type="submit"]');
@@ -431,6 +440,7 @@
                     <label><input type="checkbox" name="is_admin" ${editing.is_admin ? "checked" : ""}> ${escapeHtml(t("admin.isAdmin"))}</label>
                     <label><input type="checkbox" name="is_cool" ${editing.is_cool ? "checked" : ""}> ${escapeHtml(t("admin.isCool"))}</label>
                     <label><input type="checkbox" name="is_verified" ${editing.is_verified ? "checked" : ""}> ${escapeHtml(t("admin.isVerified"))}</label>
+                    <label><input type="checkbox" name="is_lox" ${(editing.is_lox || editing.lox || editing.is_loh || editing.loh) ? "checked" : ""}> ${escapeHtml(t("comments.loh"))}</label>
                 </div>
                 <div class="community-status" data-role="edit-status" aria-live="polite"></div>
                 <div class="community-form-footer">
@@ -474,6 +484,7 @@
                     <label><input type="checkbox" name="is_admin"> ${escapeHtml(t("admin.isAdmin"))}</label>
                     <label><input type="checkbox" name="is_cool"> ${escapeHtml(t("admin.isCool"))}</label>
                     <label><input type="checkbox" name="is_verified"> ${escapeHtml(t("admin.isVerified"))}</label>
+                    <label><input type="checkbox" name="is_lox"> ${escapeHtml(t("comments.loh"))}</label>
                 </div>
                 <div class="community-status" data-role="create-status" aria-live="polite"></div>
                 <button class="aero-button" type="submit" data-i18n="admin.createUser">Create user ✦</button>
@@ -504,13 +515,25 @@
         const rows = adminState.comments.map(comment => {
             const id = getCommentId(comment);
             const pending = pendingAdminCommentDelete === id;
+            const authorName = comment.name ?? comment.guest_name ?? "Anonymous";
+            const authorId = (comment.userid !== undefined && comment.userid !== null)
+                ? comment.userid
+                : (comment.user_id !== undefined && comment.user_id !== null ? comment.user_id : -1);
+            const customVal = (comment.comment_custom ?? comment.custom ?? "");
+            const userCustomVal = (comment.user_custom ?? "");
+            const customPreview = String(customVal || "").trim();
             return `
                 <tr>
                     <td class="admin-cell-id">#${escapeHtml(id)}</td>
                     <td class="admin-post-cell">${escapeHtml(shortText(comment.post, 60))}</td>
-                    <td>${escapeHtml(decodeHtmlEntities(comment.name))} <small>(${escapeHtml(comment.userid)})</small></td>
-                    <td class="admin-text-cell">${escapeHtml(shortText(comment.text, 140))}</td>
+                    <td>${escapeHtml(decodeHtmlEntities(authorName))} <small>(${escapeHtml(authorId === null ? -1 : authorId)})</small></td>
+                    <td class="admin-text-cell">
+                        <div>${escapeHtml(shortText(comment.text, 140))}</div>
+                        ${userCustomVal ? `<div class="admin-custom-preview"><span class="tiny-label">user custom</span> ${escapeHtml(shortText(userCustomVal, 80))}</div>` : ""}
+                        ${customPreview ? `<div class="admin-custom-preview"><span class="tiny-label">comment custom</span> ${escapeHtml(shortText(customPreview, 80))}</div>` : ""}
+                    </td>
                     <td class="admin-cell-actions">
+                        <button class="admin-action-btn" type="button" data-edit-comment="${escapeHtml(id)}">${escapeHtml(t("admin.editCustom"))}</button>
                         <button class="admin-action-btn danger-btn ${pending ? "is-confirming" : ""}" type="button" data-delete-comment="${escapeHtml(id)}">${escapeHtml(pending ? t("admin.confirmDelete") : t("admin.delete"))}</button>
                     </td>
                 </tr>
@@ -534,6 +557,22 @@
                     </tbody>
                 </table>
             </div>
+            <div class="admin-edit-form" id="adminCommentEditWrap" style="display:none; margin-top:10px;">
+                <span class="tiny-label">EDIT COMMENT CUSTOM</span>
+                <div class="field-label" style="margin-top:8px;">
+                    <span>Comment ID</span>
+                    <input class="community-input" id="adminEditCommentId" type="text" readonly>
+                </div>
+                <label class="field-label" style="margin-top:8px;">
+                    <span>comment.custom (admin-only, verbatim)</span>
+                    <textarea class="community-input" id="adminEditCommentCustom" rows="3" placeholder="e.g. lox  or  <span class='badge'>VIP</span>"></textarea>
+                </label>
+                <div class="community-status" data-role="comment-edit-status" aria-live="polite"></div>
+                <div class="admin-checkboxes" style="margin-top:8px;">
+                    <button class="aero-button" type="button" id="adminSaveCommentCustom">Save</button>
+                    <button class="aero-button secondary" type="button" id="adminClearCommentCustom">Clear</button>
+                </div>
+            </div>
         `;
     }
 
@@ -554,7 +593,8 @@
                             password: String(fd.get("password") || ""),
                             is_admin: fd.has("is_admin"),
                             is_cool: fd.has("is_cool"),
-                            is_verified: fd.has("is_verified")
+                            is_verified: fd.has("is_verified"),
+                            is_lox: fd.has("is_lox")
                         });
                         createForm.reset();
                         await loadAdminData(true);
@@ -580,7 +620,8 @@
                         username: String(fd.get("username") || "").trim(),
                         is_admin: fd.has("is_admin"),
                         is_cool: fd.has("is_cool"),
-                        is_verified: fd.has("is_verified")
+                        is_verified: fd.has("is_verified"),
+                        is_lox: fd.has("is_lox")
                     };
                     const password = String(fd.get("password") || "");
                     if (password) payload.password = password;
@@ -647,6 +688,47 @@
                 });
             });
         } else {
+            const editWrap = adminContent.querySelector("#adminCommentEditWrap");
+            const editId = adminContent.querySelector("#adminEditCommentId");
+            const editCustom = adminContent.querySelector("#adminEditCommentCustom");
+            const saveBtn = adminContent.querySelector("#adminSaveCommentCustom");
+            const clearBtn = adminContent.querySelector("#adminClearCommentCustom");
+            const editStatus = adminContent.querySelector('[data-role="comment-edit-status"]');
+
+            adminContent.querySelectorAll("[data-edit-comment]").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    const id = Number(btn.dataset.editComment);
+                    const c = adminState.comments.find(x => Number(getCommentId(x)) === id);
+                    if (!c) return;
+                    editWrap.style.display = "block";
+                    editId.value = String(id);
+                    editCustom.value = String(c.comment_custom ?? c.custom ?? "");
+                    showNotice(editStatus, "", "");
+                    editWrap.scrollIntoView({ block: "nearest" });
+                });
+            });
+
+            async function saveCommentCustom(nextValue) {
+                const id = Number(editId.value);
+                if (!id) return;
+                showNotice(editStatus, t("common.loading"), "");
+                if (saveBtn) saveBtn.disabled = true;
+                if (clearBtn) clearBtn.disabled = true;
+                try {
+                    await api.admin.updateComment({ id, custom: String(nextValue ?? "") });
+                    showNotice(editStatus, t("admin.commentUpdated"), "success");
+                    await loadAdminData(true);
+                    if (global.CatburgerComments) global.CatburgerComments.refreshAll();
+                } catch (err) {
+                    if (!handleAuthError(err)) showNotice(editStatus, t("common.error") + " " + (err.message || ""), "error");
+                } finally {
+                    if (saveBtn) saveBtn.disabled = false;
+                    if (clearBtn) clearBtn.disabled = false;
+                }
+            }
+            if (saveBtn) saveBtn.addEventListener("click", () => saveCommentCustom(editCustom.value));
+            if (clearBtn) clearBtn.addEventListener("click", () => { editCustom.value = ""; saveCommentCustom(""); });
+
             adminContent.querySelectorAll("[data-delete-comment]").forEach(btn => {
                 btn.addEventListener("click", async () => {
                     const id = btn.dataset.deleteComment;

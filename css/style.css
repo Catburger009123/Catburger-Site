@@ -85,7 +85,8 @@ body {
             #e9ddf8
         );
 
-    background-attachment: fixed;
+    /* fixed attachment causes expensive scroll repaints on big galleries */
+    background-attachment: scroll;
 
     overflow-x: hidden;
 
@@ -1788,6 +1789,10 @@ body[data-theme="winter"] .art-watermark span {
     transition:
         transform
         .2s ease;
+
+    /* Perf: skip offscreen card layout/paint work in large galleries */
+    content-visibility: auto;
+    contain-intrinsic-size: 260px 320px;
 
 }
 
