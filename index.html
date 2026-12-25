@@ -48,12 +48,6 @@
         </svg>
     </button>
 
-    <!-- Local time widget -->
-    <div class="local-time-widget" id="localTimeWidget" aria-live="polite">
-        <div class="local-time-label" data-i18n="localTime.label">My local time</div>
-        <div class="local-time-value" id="localTimeValue">--:--:--</div>
-        <div class="local-time-meta" id="localTimeMeta"></div>
-    </div>
 
 
     <!-- =====================================================
@@ -127,19 +121,11 @@
 
             <!-- Тема задаётся в js/theme-config.js (переключатель для пользователей убран). -->
 
-            <!-- Status -->
-            <div class="status-box">
-                <div class="status-line">
-                    <span class="online-dot"></span>
-                    <span data-i18n="status.desync">
-                       System Time Desync
-                    </span>
-                </div>
-
-                <div class="status-small">
-                    <span data-i18n="status.lastUpdate">last update:</span>
-                    <span id="lastUpdate">1900.01.01</span>
-                </div>
+            <!-- Local time (moved here) -->
+            <div class="local-time-widget" id="localTimeWidget" aria-live="polite">
+                <div class="local-time-label" data-i18n="localTime.label">My local time</div>
+                <div class="local-time-value" id="localTimeValue">--:--:--</div>
+                <div class="local-time-meta" id="localTimeMeta"></div>
             </div>
 
             <!-- Tiny footer -->
@@ -186,7 +172,7 @@
                     <!-- Decorative orb -->
                     <div class="hero-orb" aria-hidden="true">
                         <div class="orb-inner">
-                            <span class="orb-glyph orb-glyph-default">♡</span>
+                            <span class="orb-glyph orb-glyph-default">?</span>
                             <span class="orb-glyph orb-glyph-winter" aria-hidden="true">
                                 <svg class="snowflake-icon" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" role="img" aria-label="Snowflake">
                                     <defs>

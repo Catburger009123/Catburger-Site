@@ -178,23 +178,12 @@ body::before {
 ========================================================= */
 
 .local-time-widget {
-    position: fixed;
-    top: 18px;
-    right: 18px;
-    z-index: 40;
-    min-width: 210px;
-    padding: 10px 14px 12px;
-    border-radius: 14px;
-    border: 1px solid rgba(255,255,255,0.8);
-    background:
-        linear-gradient(180deg, rgba(255,255,255,0.78), rgba(248,199,225,0.52));
-    box-shadow:
-        inset 0 1px 2px rgba(255,255,255,0.95),
-        0 10px 24px rgba(111,65,100,0.14);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    padding: 10px 10px 8px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: rgba(255,255,255,0.35);
+    box-shadow: inset 0 1px 2px rgba(255,255,255,0.7);
     color: var(--text);
-    pointer-events: none;
 }
 
 .local-time-label {
@@ -207,7 +196,7 @@ body::before {
 
 .local-time-value {
     font-family: "VCR OSD Mono", monospace;
-    font-size: 22px;
+    font-size: 20px;
     line-height: 1.1;
     letter-spacing: 1px;
     color: #6f4763;
@@ -222,32 +211,20 @@ body::before {
 }
 
 body[data-theme="halloween"] .local-time-widget {
-    background: linear-gradient(180deg, rgba(53, 33, 63, 0.84), rgba(56, 30, 28, 0.8));
-    border-color: rgba(255, 173, 96, 0.28);
-    box-shadow: 0 12px 28px rgba(0,0,0,0.32), inset 0 1px 0 rgba(255, 235, 210, 0.12);
+    background: rgba(25,10,30,0.42);
+    border-color: rgba(255, 173, 96, 0.24);
 }
 body[data-theme="halloween"] .local-time-label { color: #d9c0ea; opacity: 0.9; }
 body[data-theme="halloween"] .local-time-value { color: #ffbf78; text-shadow: 0 0 10px rgba(255, 160, 90, 0.18); }
 body[data-theme="halloween"] .local-time-meta { color: #eadcf4; }
 
 body[data-theme="winter"] .local-time-widget {
-    background: linear-gradient(180deg, rgba(250, 253, 255, 0.88), rgba(223, 241, 252, 0.76));
+    background: rgba(255,255,255,0.45);
     border-color: rgba(205, 229, 246, 0.95);
-    box-shadow: inset 0 1px 2px rgba(255,255,255,1), 0 12px 26px rgba(120, 165, 210, 0.16);
 }
 body[data-theme="winter"] .local-time-label { color: #6f95b8; }
 body[data-theme="winter"] .local-time-value { color: #4f84b8; text-shadow: 0 1px 0 rgba(255,255,255,0.8); }
 body[data-theme="winter"] .local-time-meta { color: #5d7f9f; }
-
-@media (max-width: 700px) {
-    .local-time-widget {
-        top: 10px;
-        right: 10px;
-        min-width: 170px;
-        padding: 8px 10px 10px;
-    }
-    .local-time-value { font-size: 18px; }
-}
 
 /* =========================================================
    LANGUAGE STICKER (sticky note pointing at the lang buttons)

@@ -671,7 +671,7 @@ let localTimeTimer = null;
 function updateLocalTimeWidget() {
     const valueEl = document.getElementById("localTimeValue");
     const metaEl = document.getElementById("localTimeMeta");
-    if (!valueEl || !metaEl) return;
+    if (!valueEl && !metaEl) return;
 
     const locale = currentLang === "ru" ? "ru-RU" : "en-US";
     const now = new Date();
@@ -692,8 +692,8 @@ function updateLocalTimeWidget() {
         year: "numeric"
     }).format(now);
 
-    valueEl.textContent = timeText;
-    metaEl.textContent = dateText;
+    if (valueEl) valueEl.textContent = timeText;
+    if (metaEl) metaEl.textContent = dateText;
 }
 
 function startLocalTimeWidget() {
