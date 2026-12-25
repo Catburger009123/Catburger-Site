@@ -561,7 +561,7 @@ function drawWatermarkError(canvas) {
     ctx.font = '28px "VCR OSD Mono", monospace';
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText("IMAGE LOAD ERROR", canvas.width / 2, canvas.height / 2);
+    ctx.fillText("LOST SINGNAL", canvas.width / 2, canvas.height / 2);
 }
 
 function startFlyingWatermarks() {
