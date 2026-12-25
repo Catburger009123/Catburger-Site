@@ -384,17 +384,18 @@
                         markBtn.title = markBtn.textContent;
                         markBtn.addEventListener("click", async () => {
                             const next = !lohMarked;
-                            const uid = comment.userid;
-                            const isGuest = uid === -1 || uid === "-1" || uid === null || uid === undefined;
+                            const uid = comment.userid ?? comment.user_id;
+                            const uidNum = Number(uid);
+                            const isGuest = uid === -1 || uid === "-1" || uid === null || uid === undefined || !Number.isFinite(uidNum) || uidNum <= 0;
 
                             markBtn.disabled = true;
                             this.setStatus(t("common.loading"), "");
                             try {
                                 if (!isGuest) {
                                     // Real account: mark the account so ALL their comments (including future) are marked for everyone.
-                                    const payload = { id: Number(uid), is_lox: next };
+                                    const payload = { id: uidNum, is_lox: next };
                                     const known = Array.isArray(auth.users)
-                                        ? auth.users.find(u => String(u.id ?? u.userid ?? u.user_id) === String(uid))
+                                        ? auth.users.find(u => String(u.id ?? u.userid ?? u.user_id) === String(uidNum))
                                         : null;
                                     if (known) {
                                         payload.username = known.username;
@@ -403,18 +404,28 @@
                                         if (typeof known.is_verified === "boolean") payload.is_verified = known.is_verified;
                                         if (typeof known.custom === "string") payload.custom = known.custom;
                                     }
-                                    await api.admin.updateUser(payload);
+                                    try {
+                                        await api.admin.updateUser(payload);
+                                    } catch (e) {
+                                        // Fallback: if account update fails (e.g. user missing), mark this comment instead.
+                                        const existing = String(comment.comment_custom || comment.custom || "").trim();
+                                        const customValue = next
+                                            ? (existing ? (/(?:^|\s|;)lox(?:$|\s|;)|\[\[lox\]\]/i.test(existing) ? existing : existing + " [[lox]]") : "lox")
+                                            : (existing.toLowerCase() === "lox" ? "" : existing.replace(/\s*\[\[lox\]\]\s*/ig, " ").trim());
+                                        await api.admin.updateComment({ id: Number(commentId), custom: customValue });
+                                    }
                                 } else {
-                                    // Guest (userid -1): no account to mark. Mark THIS comment server-side by commentid.
-                                    // API supports admin update_comment {id, custom}; we use a small marker in comment_custom.
+                                    // Guest / no account: mark THIS comment server-side by commentid (comment.custom).
+                                    if (commentId === null || commentId === undefined || Number.isNaN(Number(commentId))) {
+                                        throw new Error("missing comment id");
+                                    }
                                     const existing = String(comment.comment_custom || comment.custom || "").trim();
                                     let customValue = existing;
                                     if (next) {
-                                        // Don't overwrite non-marker custom content.
                                         if (!existing) customValue = "lox";
-                                        else if (!/(?:^|\s|;)lox(?:$|\s|;)/i.test(existing)) customValue = existing + " [[lox]]";
+                                        else if (!/(?:^|\s|;)lox(?:$|\s|;)|\[\[lox\]\]/i.test(existing)) customValue = existing + " [[lox]]";
                                     } else {
-                                        if (existing.toLowerCase() === "lox") customValue = "";
+                                        if (existing.toLowerCase() === "lox" || existing.toLowerCase() === "loh") customValue = "";
                                         else customValue = existing.replace(/\s*\[\[lox\]\]\s*/ig, " ").trim();
                                     }
                                     await api.admin.updateComment({ id: Number(commentId), custom: customValue });
@@ -426,6 +437,9 @@
                                 await this.refresh();
                                 panels.forEach(p => { if (p !== this) p.refresh(); });
                             } catch (err) {
+                                // Last-resort local fallback so moderator action is not lost in this browser.
+                                setLohMarked(comment, next);
+                                this.renderList();
                                 this.setStatus(t("comments.error") + " " + (err.message || ""), "error");
                             } finally {
                                 markBtn.disabled = false;
