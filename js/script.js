@@ -73,6 +73,14 @@ function setLanguage(lang) {
         }
     });
 
+    // Переводим aria-подписи
+    document.querySelectorAll("[data-i18n-aria]").forEach(el => {
+        const key = el.dataset.i18nAria;
+        if (translations[lang][key] !== undefined) {
+            el.setAttribute("aria-label", translations[lang][key]);
+        }
+    });
+
     // Переключаем активную подсветку у кнопок языка
     document.querySelectorAll(".lang-btn").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.lang === lang);
@@ -87,6 +95,7 @@ function setLanguage(lang) {
     if (typeof renderProjects === "function") renderProjects();
     if (typeof updateLocalTimeWidget === "function") updateLocalTimeWidget();
     if (typeof scheduleLangSticker === "function") scheduleLangSticker();
+    if (typeof scheduleRopeSticker === "function") scheduleRopeSticker();
     if (typeof renderCommunityUI === "function") renderCommunityUI();
 }
 
@@ -833,8 +842,8 @@ function scheduleLangSticker() {
     });
 }
 
-function initLangSticker() {
-    const sticker = document.getElementById("langSticker");
+function initStickerDismiss(id) {
+    const sticker = document.getElementById(id);
     if (!sticker) return;
 
     // Dismissal lives only in this page load: a refresh (Ctrl+F5 included)
@@ -855,6 +864,123 @@ function initLangSticker() {
         sticker.addEventListener("animationend", remove, { once: true });
         setTimeout(remove, 2200);
     });
+}
+
+function initLangSticker() {
+    initStickerDismiss("langSticker");
+}
+
+// ================================
+// ROPE STICKER (points at the pull cord, click to dismiss)
+// ================================
+
+let ropeStickerFrame = null;
+let ropeStickerMode = "";
+let ropeStickerWidth = 0;
+let ropeStickerTarget = null;
+
+const ROPE_STICKER_SIDE_WIDTH = 210;
+const ROPE_STICKER_BELOW_WIDTH = 200;
+const ROPE_STICKER_EDGE = 6;
+
+function positionRopeSticker() {
+    const sticker = document.getElementById("ropeSticker");
+    const win = document.getElementById("cordWindow");
+    if (!sticker || !win) return;
+    if (sticker.classList.contains("is-dismissing")) return;
+
+    const winRect = win.getBoundingClientRect();
+    if (!winRect.width) {
+        sticker.classList.add("is-hidden");
+        return;
+    }
+
+    const knot = win.querySelector(".cord-knot");
+    const knotRect = knot ? knot.getBoundingClientRect() : winRect;
+    const knotX = knotRect.left + knotRect.width / 2;
+    const knotY = knotRect.top + knotRect.height / 2;
+
+    // Wide browser (or low zoom): note on the left of the menu.
+    // Narrow browser (or high zoom): note under the menu, arrow pointing up.
+    const mode = winRect.left >= ROPE_STICKER_SIDE_WIDTH + 22 ? "side" : "below";
+    const width = mode === "side" ? ROPE_STICKER_SIDE_WIDTH : ROPE_STICKER_BELOW_WIDTH;
+
+    if (mode !== ropeStickerMode) {
+        ropeStickerMode = mode;
+        sticker.classList.toggle("is-below", mode === "below");
+        ropeStickerTarget = null;
+    }
+    if (width !== ropeStickerWidth) {
+        ropeStickerWidth = width;
+        sticker.style.width = width + "px";
+        ropeStickerTarget = null;
+    }
+
+    sticker.classList.remove("is-hidden");
+
+    const marker = sticker.querySelector(mode === "below"
+        ? ".lang-sticker-arrow-up-tip"
+        : ".lang-sticker-arrow-tip");
+    if (!marker) return;
+
+    // The arrow ends slightly under the menu edge so the higher z-index
+    // cord window covers the sticker when opened.
+    const targetX = mode === "below" ? knotX : winRect.left + 4;
+    const targetY = mode === "below" ? knotY + 16 : knotY - 4;
+
+    const tip = marker.getBoundingClientRect();
+    const styles = getComputedStyle(sticker);
+    const currentLeft = parseFloat(styles.left) || 0;
+    const currentTop = parseFloat(styles.top) || 0;
+    const dx = targetX - (tip.left + tip.width / 2);
+    const dy = targetY - (tip.top + tip.height / 2);
+
+    let nextLeft = Math.round(currentLeft + dx);
+    let nextTop = Math.round(currentTop + dy);
+
+    // Keep the whole note inside the window (small screens, big zoom).
+    const box = sticker.getBoundingClientRect();
+    const left = box.left + (nextLeft - currentLeft);
+    const right = box.right + (nextLeft - currentLeft);
+    const top = box.top + (nextTop - currentTop);
+    let shiftX = 0;
+    let shiftY = 0;
+    if (left < ROPE_STICKER_EDGE) shiftX = ROPE_STICKER_EDGE - left;
+    else if (right > window.innerWidth - ROPE_STICKER_EDGE) {
+        shiftX = window.innerWidth - ROPE_STICKER_EDGE - right;
+    }
+    if (top < ROPE_STICKER_EDGE) shiftY = ROPE_STICKER_EDGE - top;
+
+    nextLeft = Math.round(nextLeft + shiftX);
+    nextTop = Math.round(nextTop + shiftY);
+
+    if (
+        ropeStickerTarget
+        && ropeStickerTarget.left === nextLeft
+        && ropeStickerTarget.top === nextTop
+    ) {
+        return;
+    }
+
+    ropeStickerTarget = { left: nextLeft, top: nextTop };
+    sticker.style.left = nextLeft + "px";
+    sticker.style.top = nextTop + "px";
+}
+
+function scheduleRopeSticker() {
+    if (typeof requestAnimationFrame !== "function") {
+        positionRopeSticker();
+        return;
+    }
+    if (ropeStickerFrame !== null) return;
+    ropeStickerFrame = requestAnimationFrame(() => {
+        ropeStickerFrame = null;
+        positionRopeSticker();
+    });
+}
+
+function initRopeSticker() {
+    initStickerDismiss("ropeSticker");
 }
 
 function initThemeEffects(theme) {
@@ -944,6 +1070,101 @@ function spawnCursorParticle(x, y, theme) {
     el.addEventListener("animationend", () => el.remove(), { once: true });
 }
 
+// ================================
+// PULL-CORD WINDOW (web buttons from config)
+// ================================
+
+function renderWebButtons() {
+    const host = document.getElementById("webButtonShelves");
+    if (!host) return;
+    host.innerHTML = "";
+
+    const html = String(window.SITE_WEB_BUTTONS_HTML || "").trim();
+    const sources = Array.isArray(window.SITE_WEB_BUTTONS)
+        ? window.SITE_WEB_BUTTONS
+        : [html];
+    const buttons = [];
+    const parser = new DOMParser();
+
+    sources.forEach(source => {
+        const text = String(source || "").trim();
+        if (!text) return;
+        const doc = parser.parseFromString("<div>" + text + "</div>", "text/html");
+        const wrap = doc.body.firstElementChild;
+        if (wrap) {
+            Array.from(wrap.children).forEach(node => {
+                buttons.push(document.importNode(node, true));
+            });
+        }
+    });
+
+    // По две кнопки в ряд, под каждым рядом — полоска-полочка.
+    for (let i = 0; i < buttons.length; i += 2) {
+        const row = document.createElement("div");
+        row.className = "web-btn-row";
+        buttons.slice(i, i + 2).forEach(node => {
+            const slot = document.createElement("div");
+            slot.className = "web-btn-slot";
+            slot.appendChild(node);
+            row.appendChild(slot);
+        });
+        host.appendChild(row);
+
+        const shelf = document.createElement("div");
+        shelf.className = "web-btn-shelf";
+        host.appendChild(shelf);
+    }
+}
+
+function initCordWindow() {
+    const win = document.getElementById("cordWindow");
+    const pull = document.getElementById("cordPull");
+    if (!win || !pull) return;
+
+    renderWebButtons();
+
+    let dragStartY = null;
+    let dragged = false;
+
+    const setOpen = (open) => {
+        win.classList.toggle("is-open", open);
+        pull.setAttribute("aria-expanded", String(open));
+        win.classList.remove("is-pulling");
+        void win.offsetWidth;
+        win.classList.add("is-pulling");
+    };
+
+    pull.addEventListener("click", () => {
+        if (dragged) {
+            dragged = false;
+            return;
+        }
+        setOpen(!win.classList.contains("is-open"));
+    });
+
+    pull.addEventListener("pointerdown", (e) => {
+        dragStartY = e.clientY;
+        dragged = false;
+    });
+
+    window.addEventListener("pointermove", (e) => {
+        if (dragStartY === null) return;
+        const dy = e.clientY - dragStartY;
+        if (Math.abs(dy) > 18) dragged = true;
+        if (dy > 26 && !win.classList.contains("is-open")) {
+            setOpen(true);
+            dragStartY = null;
+        } else if (dy < -26 && win.classList.contains("is-open")) {
+            setOpen(false);
+            dragStartY = null;
+        }
+    });
+
+    window.addEventListener("pointerup", () => {
+        dragStartY = null;
+    });
+}
+
 document.addEventListener("DOMContentLoaded", () => {
     // Язык
     document.querySelectorAll(".lang-btn").forEach(btn => {
@@ -966,14 +1187,21 @@ document.addEventListener("DOMContentLoaded", () => {
     // Тема (без UI-переключателя, задаётся в js/theme-config.js)
     applySiteTheme();
     startLocalTimeWidget();
+    initCordWindow();
 
-    // Стикер-подсказка у переключателя языка
+    // Стикер-подсказки (переключатель языка и веревка)
     initLangSticker();
+    initRopeSticker();
     positionLangSticker();
-    window.addEventListener("resize", scheduleLangSticker);
-    window.addEventListener("scroll", scheduleLangSticker, { passive: true });
-    window.addEventListener("load", scheduleLangSticker);
+    positionRopeSticker();
+    const scheduleStickers = () => {
+        scheduleLangSticker();
+        scheduleRopeSticker();
+    };
+    window.addEventListener("resize", scheduleStickers);
+    window.addEventListener("scroll", scheduleStickers, { passive: true });
+    window.addEventListener("load", scheduleStickers);
     if (document.fonts && document.fonts.ready) {
-        document.fonts.ready.then(scheduleLangSticker).catch(() => {});
+        document.fonts.ready.then(scheduleStickers).catch(() => {});
     }
 });

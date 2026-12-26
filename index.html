@@ -48,6 +48,41 @@
         </svg>
     </button>
 
+    <!-- Pull-cord window: web button shelves -->
+    <div class="cord-window" id="cordWindow">
+        <div class="cord-shell">
+            <div class="cord-topbar" aria-hidden="true"></div>
+            <div class="cord-blind" id="cordBlind">
+                <div class="cord-blind-clip">
+                    <div class="cord-blind-box">
+                        <div class="web-button-shelves" id="webButtonShelves"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <button class="cord-pull" id="cordPull" type="button" aria-expanded="false" aria-controls="cordBlind" data-i18n-aria="ropeSticker.text" aria-label="Pull the rope">
+            <span class="cord-line"></span>
+            <span class="cord-knot"></span>
+        </button>
+    </div>
+
+    <!-- Sticker pointing at the rope (click to dismiss until reload) -->
+    <button class="lang-sticker rope-sticker is-hidden" id="ropeSticker" type="button">
+        <span class="rope-sticker-text" data-i18n="ropeSticker.text">Pull the rope</span>
+        <svg class="lang-sticker-arrow rope-sticker-arrow" viewBox="0 0 130 40" fill="none" aria-hidden="true" focusable="false">
+            <g class="lang-sticker-arrow-side">
+                <path d="M4 36C42 38 84 34 124 13" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+                <path d="M108 15L124 13L116 26" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle class="lang-sticker-arrow-tip" cx="124" cy="13" r="0.5" fill="none"/>
+            </g>
+            <g class="lang-sticker-arrow-up">
+                <path d="M28 36C54 37 70 26 76 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+                <path d="M64 19L76 5L88 19" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle class="lang-sticker-arrow-up-tip" cx="76" cy="5" r="0.5" fill="none"/>
+            </g>
+        </svg>
+    </button>
+
 
 
     <!-- =====================================================
@@ -121,7 +156,7 @@
 
             <!-- Тема задаётся в js/theme-config.js (переключатель для пользователей убран). -->
 
-            <!-- Local time (moved here) -->
+            <!-- Local time (in sidebar) -->
             <div class="local-time-widget" id="localTimeWidget" aria-live="polite">
                 <div class="local-time-label" data-i18n="localTime.label">My local time</div>
                 <div class="local-time-value" id="localTimeValue">--:--:--</div>
@@ -711,6 +746,7 @@
          JAVASCRIPT
     ====================================================== -->
     <script src="js/theme-config.js"></script>
+    <script src="js/web-buttons-config.js"></script>
     <script src="js/translations.js"></script>
     <script src="js/artworks.js"></script>
     <script src="js/projects.js"></script>

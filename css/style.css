@@ -178,11 +178,13 @@ body::before {
 ========================================================= */
 
 .local-time-widget {
-    padding: 10px 10px 8px;
-    border: 1px solid var(--line);
-    border-radius: 18px;
-    background: rgba(255,255,255,0.35);
-    box-shadow: inset 0 1px 2px rgba(255,255,255,0.7);
+    margin-top: 18px;
+    padding: 12px;
+    border: 1px solid rgba(255,255,255,.6);
+    border-radius: 14px;
+    background: rgba(255,255,255,.4);
+    box-shadow: inset 0 1px 2px rgba(255,255,255,.7);
+    font-size: 11px;
     color: var(--text);
 }
 
@@ -456,6 +458,12 @@ body[data-theme="winter"] .local-time-meta { color: #5d7f9f; }
     .lang-sticker.is-dismissing {
         animation: none;
     }
+}
+
+/* Rope sticker: same note style, always underneath the cord window (z-index 60),
+   so opening the menu covers it. */
+.rope-sticker {
+    z-index: 35;
 }
 
 /* =========================================================
@@ -3878,3 +3886,271 @@ body[data-theme="winter"] .orb-inner {
 
 
 /* Theme selection UI removed: theme is set in js/theme-config.js */
+
+
+/* =========================================================
+   PULL-CORD WINDOW (web button shelves)
+   ???? ?????: ??????????? ??????? ???? + ?????????????? ?????
+   ???? ??? ?????? + ???? ?????. ???????????????? ? ??????.
+========================================================= */
+
+.cord-window {
+    position: fixed;
+    top: 0;
+    right: 22px;
+    z-index: 60;
+    width: 244px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+}
+
+.cord-shell {
+    border-radius: 0 0 18px 18px;
+    border: 1px solid rgba(255,255,255,.9);
+    border-top: 0;
+    background: linear-gradient(145deg, rgba(255,255,255,.86), rgba(255,225,242,.7));
+    box-shadow:
+        0 12px 26px rgba(111,65,100,.16),
+        inset 0 1px 0 rgba(255,255,255,.95);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    color: var(--text);
+    overflow: hidden;
+}
+
+.cord-topbar {
+    height: 16px;
+    background: linear-gradient(180deg, rgba(255,255,255,.95), rgba(255,211,234,.65));
+    position: relative;
+}
+
+.cord-topbar::after {
+    content: "";
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 4px;
+    height: 2px;
+    border-radius: 2px;
+    background: rgba(255,255,255,.85);
+}
+
+.cord-blind {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows .42s cubic-bezier(.22,.68,.28,1);
+}
+
+.cord-window.is-open .cord-blind {
+    grid-template-rows: 1fr;
+}
+
+.cord-blind-clip {
+    min-height: 0;
+    overflow: hidden;
+}
+
+.cord-blind-box {
+    padding: 0 12px;
+    transition: padding .42s cubic-bezier(.22,.68,.28,1);
+}
+
+.cord-window.is-open .cord-blind-box {
+    padding: 6px 12px 12px;
+}
+
+/* Web buttons: two per row, plain shelf bar underneath, no special effects */
+.web-button-shelves {
+    display: block;
+}
+
+.web-btn-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.web-btn-slot {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 31px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.web-btn-slot a,
+.web-btn-slot img,
+.web-btn-slot button {
+    display: inline-block;
+    max-width: 100%;
+    text-decoration: none;
+    color: inherit;
+    transition: none;
+}
+
+.web-btn-shelf {
+    height: 4px;
+    margin: 4px 0 10px;
+    border-radius: 2px;
+    background: linear-gradient(180deg, rgba(255,255,255,.95), rgba(242,169,208,.8));
+    box-shadow: 0 2px 0 rgba(160,100,140,.14), inset 0 1px 0 rgba(255,255,255,.8);
+}
+
+.web-btn-shelf:last-child {
+    margin-bottom: 0;
+}
+
+/* Pull cord (only one, at the bottom) */
+.cord-pull {
+    align-self: center;
+    width: 28px;
+    height: 62px;
+    padding: 0;
+    border: 0;
+    background: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transform-origin: 50% 0;
+}
+
+.cord-line {
+    width: 2px;
+    height: 36px;
+    border-radius: 1px;
+    background: linear-gradient(180deg, #e9a9ce, #fff 45%, #d7a2c9);
+    box-shadow: 0 1px 2px rgba(90,50,80,.2);
+    transform-origin: top center;
+    transition: height .32s ease;
+}
+
+.cord-window.is-open .cord-line {
+    height: 44px;
+}
+
+.cord-knot {
+    width: 30px;
+    height: 30px;
+    margin-top: -3px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.95);
+    background: radial-gradient(circle at 30% 25%, #fff 0%, #ffd3ea 55%, #f2a9d0 100%);
+    box-shadow:
+        0 4px 12px rgba(111,65,100,.28),
+        inset 0 1px 2px rgba(255,255,255,.95);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #9b4d7a;
+    font-size: 17px;
+    line-height: 1;
+}
+
+/* Символ на грузике меняется вместе с темой */
+.cord-knot::after {
+    content: "♡";
+}
+
+body[data-theme="halloween"] .cord-knot {
+    border-color: rgba(255,220,175,.85);
+    background: radial-gradient(circle at 30% 25%, #5a345c 0%, #4a2836 60%, #2d1824 100%);
+    box-shadow:
+        0 4px 12px rgba(0,0,0,.42),
+        inset 0 1px 2px rgba(255,200,140,.28);
+    color: #ffbf78;
+}
+body[data-theme="halloween"] .cord-knot::after {
+    content: "🎃";
+}
+
+body[data-theme="winter"] .cord-knot {
+    border-color: rgba(255,255,255,.98);
+    background: radial-gradient(circle at 30% 25%, #ffffff 0%, #dcedfb 60%, #a8d6fa 100%);
+    box-shadow:
+        0 4px 10px rgba(90,140,190,.24),
+        inset 0 1px 2px rgba(255,255,255,.95);
+    color: #4f84b8;
+}
+body[data-theme="winter"] .cord-knot::after {
+    content: "❄";
+}
+
+.cord-window.is-pulling .cord-pull {
+    animation: cord-swing .55s ease-out;
+}
+
+@keyframes cord-swing {
+    0%   { transform: rotate(0deg); }
+    30%  { transform: rotate(9deg); }
+    65%  { transform: rotate(-5deg); }
+    100% { transform: rotate(0deg); }
+}
+
+/* Halloween theme */
+body[data-theme="halloween"] .cord-shell {
+    background: linear-gradient(145deg, rgba(46,30,56,.9), rgba(52,28,22,.86));
+    border-color: rgba(255,173,96,.28);
+    color: #f6ecff;
+    box-shadow: 0 18px 45px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,235,210,.12);
+}
+body[data-theme="halloween"] .cord-topbar {
+    background: linear-gradient(180deg, rgba(72,44,82,.9), rgba(92,52,44,.7));
+}
+body[data-theme="halloween"] .cord-topbar::after {
+    background: rgba(255,200,140,.35);
+}
+body[data-theme="halloween"] .cord-line {
+    background: linear-gradient(180deg, #ffb366, #fff 45%, #c98cff);
+}
+body[data-theme="halloween"] .web-btn-shelf {
+    background: linear-gradient(180deg, rgba(255,190,120,.85), rgba(140,80,160,.7));
+    box-shadow: 0 2px 0 rgba(0,0,0,.25), inset 0 1px 0 rgba(255,225,185,.35);
+}
+
+/* Winter theme */
+body[data-theme="winter"] .cord-shell {
+    background: linear-gradient(145deg, rgba(247,252,255,.9), rgba(225,241,255,.8));
+    border-color: rgba(255,255,255,.92);
+    color: #29415f;
+    box-shadow: 0 18px 45px rgba(90,140,190,.18), inset 0 1px 0 rgba(255,255,255,.95);
+}
+body[data-theme="winter"] .cord-topbar {
+    background: linear-gradient(180deg, rgba(255,255,255,.95), rgba(220,237,251,.7));
+}
+body[data-theme="winter"] .cord-topbar::after {
+    background: rgba(255,255,255,.95);
+}
+body[data-theme="winter"] .cord-line {
+    background: linear-gradient(180deg, #8fc5ef, #fff 45%, #a8d6fa);
+}
+body[data-theme="winter"] .cord-knot {
+    background: radial-gradient(circle at 30% 30%, #fff, #8fc5ef);
+}
+body[data-theme="winter"] .web-btn-shelf {
+    background: linear-gradient(180deg, rgba(255,255,255,.95), rgba(169,214,250,.85));
+    box-shadow: 0 2px 0 rgba(120,165,210,.18), inset 0 1px 0 rgba(255,255,255,.9);
+}
+
+@media (max-width: 700px) {
+    .cord-window {
+        right: 10px;
+        width: 212px;
+    }
+    .cord-window.is-open .cord-blind-box {
+        padding: 6px 10px 10px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cord-blind,
+    .cord-blind-box,
+    .cord-line {
+        transition: none;
+    }
+    .cord-window.is-pulling .cord-pull {
+        animation: none;
+    }
+}
